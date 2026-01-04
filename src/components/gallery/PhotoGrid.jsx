@@ -1,29 +1,44 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import PhotoModal from './PhotoModal'
+
+const PHOTOS_PER_PAGE = 18
 
 export default function PhotoGrid() {
   const [photos, setPhotos] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(true)
   const [selectedPhoto, setSelectedPhoto] = useState(null)
+  const observerRef = useRef(null)
 
-  useEffect(() => {
-    const fetchPhotos = async () => {
-      const { data, error } = await supabase
-        .from('photos')
-        .select(`
-          *,
-          user:users(name)
-        `)
-        .order('created_at', { ascending: false })
+  const fetchPhotos = useCallback(async (offset = 0, append = false) => {
+    if (offset === 0) setLoading(true)
+    else setLoadingMore(true)
 
-      if (!error) {
+    const { data, error } = await supabase
+      .from('photos')
+      .select(`
+        *,
+        user:users(name)
+      `)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + PHOTOS_PER_PAGE - 1)
+
+    if (!error) {
+      if (append) {
+        setPhotos(prev => [...prev, ...(data || [])])
+      } else {
         setPhotos(data || [])
       }
-      setLoading(false)
+      setHasMore((data || []).length === PHOTOS_PER_PAGE)
     }
+    setLoading(false)
+    setLoadingMore(false)
+  }, [])
 
-    fetchPhotos()
+  useEffect(() => {
+    fetchPhotos(0, false)
 
     // Subscribe to changes
     const channel = supabase
@@ -31,12 +46,31 @@ export default function PhotoGrid() {
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
           table: 'photos',
         },
-        () => {
-          fetchPhotos()
+        async (payload) => {
+          const { data } = await supabase
+            .from('photos')
+            .select(`*, user:users(name)`)
+            .eq('id', payload.new.id)
+            .single()
+
+          if (data) {
+            setPhotos(prev => [data, ...prev])
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'photos',
+        },
+        (payload) => {
+          setPhotos(prev => prev.filter(p => p.id !== payload.old.id))
         }
       )
       .subscribe()
@@ -44,7 +78,22 @@ export default function PhotoGrid() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [])
+  }, [fetchPhotos])
+
+  // Infinite scroll observer
+  const lastPhotoRef = useCallback((node) => {
+    if (loading || loadingMore) return
+
+    if (observerRef.current) observerRef.current.disconnect()
+
+    observerRef.current = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && hasMore) {
+        fetchPhotos(photos.length, true)
+      }
+    })
+
+    if (node) observerRef.current.observe(node)
+  }, [loading, loadingMore, hasMore, photos.length, fetchPhotos])
 
   const getPhotoUrl = (path) => {
     const { data } = supabase.storage.from('photos').getPublicUrl(path)
@@ -72,9 +121,10 @@ export default function PhotoGrid() {
   return (
     <>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-        {photos.map((photo) => (
+        {photos.map((photo, index) => (
           <button
             key={photo.id}
+            ref={index === photos.length - 1 ? lastPhotoRef : null}
             onClick={() => setSelectedPhoto(photo)}
             className="aspect-square bg-dark-card rounded-lg overflow-hidden group relative"
           >
@@ -88,6 +138,12 @@ export default function PhotoGrid() {
           </button>
         ))}
       </div>
+
+      {loadingMore && (
+        <div className="flex justify-center py-4">
+          <div className="w-6 h-6 border-2 border-gray-600 border-t-white rounded-full animate-spin" />
+        </div>
+      )}
 
       {selectedPhoto && (
         <PhotoModal

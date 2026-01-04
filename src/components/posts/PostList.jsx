@@ -1,10 +1,15 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import PostCard from './PostCard'
+
+const POSTS_PER_PAGE = 10
 
 export default function PostList({ searchQuery = '' }) {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(true)
+  const observerRef = useRef(null)
 
   // Filter posts based on search query
   const filteredPosts = useMemo(() => {
@@ -18,24 +23,35 @@ export default function PostList({ searchQuery = '' }) {
     })
   }, [posts, searchQuery])
 
-  useEffect(() => {
-    const fetchPosts = async () => {
-      const { data, error } = await supabase
-        .from('posts')
-        .select(`
-          *,
-          user:users(name, avatar_url),
-          comments:comments(count)
-        `)
-        .order('created_at', { ascending: false })
+  const fetchPosts = useCallback(async (offset = 0, append = false) => {
+    if (offset === 0) setLoading(true)
+    else setLoadingMore(true)
 
-      if (!error) {
+    const { data, error } = await supabase
+      .from('posts')
+      .select(`
+        *,
+        user:users(name, avatar_url),
+        comments:comments(count)
+      `)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + POSTS_PER_PAGE - 1)
+
+    if (!error) {
+      if (append) {
+        setPosts(prev => [...prev, ...(data || [])])
+      } else {
         setPosts(data || [])
       }
-      setLoading(false)
+      setHasMore((data || []).length === POSTS_PER_PAGE)
     }
+    setLoading(false)
+    setLoadingMore(false)
+  }, [])
 
-    fetchPosts()
+  // Initial fetch
+  useEffect(() => {
+    fetchPosts(0, false)
 
     // Subscribe to new posts
     const channel = supabase
@@ -78,7 +94,22 @@ export default function PostList({ searchQuery = '' }) {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [])
+  }, [fetchPosts])
+
+  // Infinite scroll observer
+  const lastPostRef = useCallback((node) => {
+    if (loading || loadingMore || searchQuery.trim()) return
+
+    if (observerRef.current) observerRef.current.disconnect()
+
+    observerRef.current = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && hasMore) {
+        fetchPosts(posts.length, true)
+      }
+    })
+
+    if (node) observerRef.current.observe(node)
+  }, [loading, loadingMore, hasMore, posts.length, fetchPosts, searchQuery])
 
   if (loading) {
     return (
@@ -112,9 +143,19 @@ export default function PostList({ searchQuery = '' }) {
 
   return (
     <div className="space-y-4">
-      {filteredPosts.map((post) => (
-        <PostCard key={post.id} post={post} />
+      {filteredPosts.map((post, index) => (
+        <div
+          key={post.id}
+          ref={index === filteredPosts.length - 1 ? lastPostRef : null}
+        >
+          <PostCard post={post} />
+        </div>
       ))}
+      {loadingMore && (
+        <div className="flex justify-center py-4">
+          <div className="animate-pulse text-gray-400">Učitavanje...</div>
+        </div>
+      )}
     </div>
   )
 }
