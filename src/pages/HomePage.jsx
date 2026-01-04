@@ -10,15 +10,25 @@ export default function HomePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 sm:gap-4">
-        <select
-          value={sortOrder}
-          onChange={(e) => setSortOrder(e.target.value)}
-          className="px-3 py-2 bg-dark-card border border-dark-border rounded-lg
-                   text-white text-sm focus:border-gray-500 focus:outline-none"
-        >
-          <option value="newest">Najnovije</option>
-          <option value="oldest">Najstarije</option>
-        </select>
+        <div className="relative">
+          <select
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+            className="appearance-none pl-3 pr-8 py-2 bg-dark-card border border-dark-border rounded-lg
+                     text-white text-sm focus:border-gray-500 focus:outline-none cursor-pointer"
+          >
+            <option value="newest">Najnovije</option>
+            <option value="oldest">Najstarije</option>
+          </select>
+          <svg
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
         <div className="flex-1 relative">
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import PostCard from './PostCard'
 
@@ -9,25 +9,15 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
+  const [isSearching, setIsSearching] = useState(false)
   const observerRef = useRef(null)
+  const searchTimeoutRef = useRef(null)
 
-  // Filter posts based on search query
-  const filteredPosts = useMemo(() => {
-    if (!searchQuery.trim()) return posts
-
-    const query = searchQuery.toLowerCase()
-    return posts.filter(post => {
-      const title = (post.youtube_title || '').toLowerCase()
-      const content = (post.content || '').toLowerCase()
-      return title.includes(query) || content.includes(query)
-    })
-  }, [posts, searchQuery])
-
-  const fetchPosts = useCallback(async (offset = 0, append = false) => {
+  const fetchPosts = useCallback(async (offset = 0, append = false, search = '') => {
     if (offset === 0) setLoading(true)
     else setLoadingMore(true)
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('posts')
       .select(`
         *,
@@ -35,7 +25,18 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
         comments:comments(count)
       `)
       .order('created_at', { ascending: sortOrder === 'oldest' })
-      .range(offset, offset + POSTS_PER_PAGE - 1)
+
+    // Add search filter if searching
+    if (search.trim()) {
+      query = query.or(`youtube_title.ilike.%${search}%,content.ilike.%${search}%`)
+    }
+
+    // Only paginate when not searching
+    if (!search.trim()) {
+      query = query.range(offset, offset + POSTS_PER_PAGE - 1)
+    }
+
+    const { data, error } = await query
 
     if (!error) {
       if (append) {
@@ -43,18 +44,46 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
       } else {
         setPosts(data || [])
       }
-      setHasMore((data || []).length === POSTS_PER_PAGE)
+      setHasMore(!search.trim() && (data || []).length === POSTS_PER_PAGE)
     }
     setLoading(false)
     setLoadingMore(false)
+    setIsSearching(false)
   }, [sortOrder])
 
-  // Fetch when sort order changes
+  // Fetch when sort order changes (only if not searching)
   useEffect(() => {
-    setPosts([])
-    setHasMore(true)
-    fetchPosts(0, false)
-  }, [sortOrder, fetchPosts])
+    if (!searchQuery.trim()) {
+      setPosts([])
+      setHasMore(true)
+      fetchPosts(0, false, '')
+    }
+  }, [sortOrder, fetchPosts, searchQuery])
+
+  // Debounced search
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+
+    if (searchQuery.trim()) {
+      setIsSearching(true)
+      searchTimeoutRef.current = setTimeout(() => {
+        fetchPosts(0, false, searchQuery)
+      }, 300)
+    } else {
+      // Clear search - fetch normal posts
+      setPosts([])
+      setHasMore(true)
+      fetchPosts(0, false, '')
+    }
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+    }
+  }, [searchQuery, fetchPosts])
 
   // Subscribe to changes
   useEffect(() => {
@@ -101,7 +130,7 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
     }
   }, [sortOrder])
 
-  // Infinite scroll observer
+  // Infinite scroll observer (disabled during search)
   const lastPostRef = useCallback((node) => {
     if (loading || loadingMore || searchQuery.trim()) return
 
@@ -109,14 +138,14 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
 
     observerRef.current = new IntersectionObserver((entries) => {
       if (entries[0].isIntersecting && hasMore) {
-        fetchPosts(posts.length, true)
+        fetchPosts(posts.length, true, '')
       }
     })
 
     if (node) observerRef.current.observe(node)
   }, [loading, loadingMore, hasMore, posts.length, fetchPosts, searchQuery])
 
-  if (loading) {
+  if (loading || isSearching) {
     return (
       <div className="space-y-4">
         {[1, 2, 3].map((i) => (
@@ -130,6 +159,14 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
     )
   }
 
+  if (posts.length === 0 && searchQuery.trim()) {
+    return (
+      <div className="bg-dark-card rounded-lg p-8 text-center">
+        <p className="text-gray-400">Nema rezultata za "{searchQuery}"</p>
+      </div>
+    )
+  }
+
   if (posts.length === 0) {
     return (
       <div className="bg-dark-card rounded-lg p-8 text-center">
@@ -138,20 +175,12 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
     )
   }
 
-  if (filteredPosts.length === 0) {
-    return (
-      <div className="bg-dark-card rounded-lg p-8 text-center">
-        <p className="text-gray-400">Nema rezultata za "{searchQuery}"</p>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-4">
-      {filteredPosts.map((post, index) => (
+      {posts.map((post, index) => (
         <div
           key={post.id}
-          ref={index === filteredPosts.length - 1 ? lastPostRef : null}
+          ref={index === posts.length - 1 ? lastPostRef : null}
         >
           <PostCard post={post} />
         </div>
