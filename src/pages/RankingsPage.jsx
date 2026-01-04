@@ -26,8 +26,8 @@ export default function RankingsPage() {
         {isAdmin && (
           <button
             onClick={() => setShowForm(!showForm)}
-            className="px-4 py-2 bg-accent-primary hover:bg-accent-secondary
-                     text-white text-sm font-medium rounded-lg transition-colors"
+            className="px-4 py-2 bg-white hover:bg-gray-200
+                     text-black text-sm font-medium rounded-lg transition-colors"
           >
             {showForm ? 'Otkaži' : '+ Dodaj autora'}
           </button>

@@ -66,8 +66,8 @@ export default function LoginPage() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Unesi ime..."
                 className="w-full px-4 py-3 bg-dark-bg border border-dark-border rounded-lg
-                         text-white placeholder-gray-500 focus:border-accent-primary
-                         focus:ring-1 focus:ring-accent-primary transition-colors"
+                         text-white placeholder-gray-500 focus:border-gray-500
+                         focus:ring-1 focus:ring-gray-500 transition-colors"
                 disabled={loading}
               />
             </div>
@@ -79,8 +79,8 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading || !name.trim()}
-              className="w-full py-3 bg-accent-primary hover:bg-accent-secondary
-                       text-white font-medium rounded-lg transition-colors
+              className="w-full py-3 bg-white hover:bg-gray-200
+                       text-black font-medium rounded-lg transition-colors
                        disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Prijava...' : 'Prijavi se'}

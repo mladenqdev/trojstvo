@@ -78,7 +78,7 @@ export default function NotificationBell() {
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="text-xs text-accent-primary hover:text-accent-secondary"
+                className="text-xs text-gray-400 hover:text-white"
               >
                 Označi sve kao pročitano
               </button>
@@ -97,7 +97,7 @@ export default function NotificationBell() {
                   onClick={() => handleNotificationClick(notification)}
                   className={`w-full px-4 py-3 text-left hover:bg-dark-hover transition-colors
                             border-b border-dark-border last:border-b-0
-                            ${!notification.read ? 'bg-accent-primary/5' : ''}`}
+                            ${!notification.read ? 'bg-gray-800' : ''}`}
                 >
                   <p className="text-sm text-gray-200">
                     {getNotificationText(notification)}

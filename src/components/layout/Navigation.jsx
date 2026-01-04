@@ -18,8 +18,8 @@ export default function Navigation() {
               className={({ isActive }) =>
                 `px-4 py-3 text-sm font-medium transition-colors relative
                 ${isActive
-                  ? 'text-accent-primary'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'text-white'
+                  : 'text-gray-500 hover:text-white'
                 }`
               }
             >
@@ -27,7 +27,7 @@ export default function Navigation() {
                 <>
                   {item.label}
                   {isActive && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent-primary" />
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-white" />
                   )}
                 </>
               )}

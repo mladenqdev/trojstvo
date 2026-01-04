@@ -151,15 +151,15 @@ export default function CommentForm({ postId }) {
           onChange={handleInputChange}
           placeholder="Napiši komentar... (koristi @ za tagovanje)"
           className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
-                   text-white text-sm placeholder-gray-500 focus:border-accent-primary
+                   text-white text-sm placeholder-gray-500 focus:border-gray-500
                    focus:outline-none"
         />
 
         <button
           type="submit"
           disabled={!content.trim()}
-          className="px-4 py-2 bg-accent-primary hover:bg-accent-secondary
-                   text-white text-sm rounded-lg transition-colors
+          className="px-4 py-2 bg-white hover:bg-gray-200
+                   text-black text-sm rounded-lg transition-colors
                    disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Pošalji

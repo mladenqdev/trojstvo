@@ -83,7 +83,7 @@ export default function AuthorForm({ author, onClose }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                       text-white focus:border-accent-primary focus:outline-none"
+                       text-white focus:border-gray-500 focus:outline-none"
               disabled={loading}
             />
           </div>
@@ -98,7 +98,7 @@ export default function AuthorForm({ author, onClose }) {
               value={rank}
               onChange={(e) => setRank(e.target.value)}
               className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                       text-white focus:border-accent-primary focus:outline-none"
+                       text-white focus:border-gray-500 focus:outline-none"
               disabled={loading}
             />
           </div>
@@ -113,7 +113,7 @@ export default function AuthorForm({ author, onClose }) {
             onChange={(e) => setBio(e.target.value)}
             rows={3}
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white focus:border-accent-primary focus:outline-none resize-none"
+                     text-white focus:border-gray-500 focus:outline-none resize-none"
             disabled={loading}
           />
         </div>
@@ -128,7 +128,7 @@ export default function AuthorForm({ author, onClose }) {
             onChange={(e) => setPlaylistUrl(e.target.value)}
             placeholder="https://youtube.com/playlist?list=..."
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white placeholder-gray-500 focus:border-accent-primary
+                     text-white placeholder-gray-500 focus:border-gray-500
                      focus:outline-none"
             disabled={loading}
           />
@@ -142,8 +142,8 @@ export default function AuthorForm({ author, onClose }) {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 py-2 bg-accent-primary hover:bg-accent-secondary
-                     text-white font-medium rounded-lg transition-colors
+            className="flex-1 py-2 bg-white hover:bg-gray-200
+                     text-black font-medium rounded-lg transition-colors
                      disabled:opacity-50"
           >
             {loading ? 'Čuvam...' : 'Sačuvaj'}

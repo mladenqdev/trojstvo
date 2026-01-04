@@ -34,7 +34,7 @@ export default function Comment({ comment, postId }) {
     return parts.map((part, i) => {
       if (part.startsWith('@')) {
         return (
-          <span key={i} className="text-accent-primary font-medium">
+          <span key={i} className="text-white font-medium">
             {part}
           </span>
         )
@@ -88,11 +88,11 @@ export default function Comment({ comment, postId }) {
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 className="flex-1 px-3 py-1 bg-dark-bg border border-dark-border rounded
-                         text-white text-sm focus:border-accent-primary focus:outline-none"
+                         text-white text-sm focus:border-gray-500 focus:outline-none"
               />
               <button
                 onClick={handleSave}
-                className="px-2 py-1 bg-accent-primary text-white text-xs rounded"
+                className="px-2 py-1 bg-white text-black text-xs rounded"
               >
                 Sačuvaj
               </button>

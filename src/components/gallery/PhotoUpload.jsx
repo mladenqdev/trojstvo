@@ -131,7 +131,7 @@ export default function PhotoUpload({ onSuccess }) {
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
           className="border-2 border-dashed border-dark-border rounded-lg p-8 text-center
-                   cursor-pointer hover:border-accent-primary transition-colors"
+                   cursor-pointer hover:border-gray-500 transition-colors"
         >
           <svg className="w-12 h-12 mx-auto text-gray-500 mb-3" fill="none" stroke="currentColor"
             viewBox="0 0 24 24">
@@ -163,8 +163,8 @@ export default function PhotoUpload({ onSuccess }) {
             <button
               onClick={handleUpload}
               disabled={loading}
-              className="flex-1 py-2 bg-accent-primary hover:bg-accent-secondary
-                       text-white font-medium rounded-lg transition-colors
+              className="flex-1 py-2 bg-white hover:bg-gray-200
+                       text-black font-medium rounded-lg transition-colors
                        disabled:opacity-50"
             >
               {loading ? 'Upload...' : 'Dodaj fotografiju'}

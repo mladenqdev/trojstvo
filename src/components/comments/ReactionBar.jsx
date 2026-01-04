@@ -71,7 +71,7 @@ export default function ReactionBar({ comment }) {
           onClick={() => toggleReaction(emoji)}
           className={`px-2 py-0.5 rounded-full text-xs flex items-center gap-1 transition-colors
                     ${userIds.includes(user.id)
-                      ? 'bg-accent-primary/20 text-accent-primary'
+                      ? 'bg-gray-600 text-white'
                       : 'bg-dark-border text-gray-400 hover:bg-dark-hover'
                     }`}
         >

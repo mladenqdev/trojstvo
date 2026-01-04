@@ -7,19 +7,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Dark theme color palette
+        // Dark monochromatic theme
         dark: {
-          bg: '#0f0f1a',
-          card: '#1a1a2e',
-          border: '#2a2a4a',
-          hover: '#252545',
+          bg: '#0a0a0a',
+          card: '#141414',
+          border: '#262626',
+          hover: '#1f1f1f',
         },
         accent: {
-          primary: '#6366f1',    // Indigo
-          secondary: '#8b5cf6',  // Purple
-          success: '#10b981',    // Green
-          warning: '#f59e0b',    // Amber
-          danger: '#ef4444',     // Red
+          primary: '#ffffff',    // White
+          secondary: '#a3a3a3',  // Gray
+          muted: '#525252',      // Muted gray
+          success: '#22c55e',    // Green
+          warning: '#eab308',    // Yellow
+          danger: '#dc2626',     // Red
         }
       },
       fontFamily: {

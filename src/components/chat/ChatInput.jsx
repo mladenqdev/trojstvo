@@ -60,14 +60,14 @@ export default function ChatInput({ onSend }) {
           onKeyDown={handleKeyDown}
           placeholder="Napiši poruku..."
           className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
-                   text-white text-sm placeholder-gray-500 focus:border-accent-primary
+                   text-white text-sm placeholder-gray-500 focus:border-gray-500
                    focus:outline-none"
         />
 
         <button
           type="submit"
           disabled={!content.trim()}
-          className="p-2 text-accent-primary hover:text-accent-secondary
+          className="p-2 text-gray-400 hover:text-white
                    disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

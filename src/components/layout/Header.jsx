@@ -11,7 +11,7 @@ export default function Header() {
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-white">Trojstvo</h1>
             {isAdmin && (
-              <span className="px-2 py-0.5 text-xs bg-accent-primary/20 text-accent-primary rounded">
+              <span className="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded">
                 Admin
               </span>
             )}

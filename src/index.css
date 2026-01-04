@@ -9,16 +9,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f0f1a;
+  background: #0a0a0a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2a2a4a;
+  background: #262626;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a3a5a;
+  background: #404040;
 }
 
 /* Base styles */
@@ -28,12 +28,12 @@ body {
 
 /* Focus styles for accessibility */
 *:focus-visible {
-  @apply outline-none ring-2 ring-accent-primary ring-offset-2 ring-offset-dark-bg;
+  @apply outline-none ring-2 ring-white/50 ring-offset-2 ring-offset-dark-bg;
 }
 
 /* Link base styles */
 a {
-  @apply text-accent-primary hover:text-accent-secondary transition-colors;
+  @apply text-gray-300 hover:text-white transition-colors;
 }
 
 /* Custom utilities */

@@ -73,7 +73,7 @@ export default function PostForm({ onSuccess }) {
             onBlur={handleYoutubeBlur}
             placeholder="https://youtube.com/watch?v=..."
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white placeholder-gray-500 focus:border-accent-primary
+                     text-white placeholder-gray-500 focus:border-gray-500
                      focus:outline-none"
             disabled={loading}
           />
@@ -90,7 +90,7 @@ export default function PostForm({ onSuccess }) {
                 value={youtubeTitle}
                 onChange={(e) => setYoutubeTitle(e.target.value)}
                 className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                         text-white focus:border-accent-primary focus:outline-none"
+                         text-white focus:border-gray-500 focus:outline-none"
                 disabled={loading}
               />
             </div>
@@ -107,7 +107,7 @@ export default function PostForm({ onSuccess }) {
             placeholder="Napiši nešto..."
             rows={3}
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white placeholder-gray-500 focus:border-accent-primary
+                     text-white placeholder-gray-500 focus:border-gray-500
                      focus:outline-none resize-none"
             disabled={loading}
           />
@@ -120,8 +120,8 @@ export default function PostForm({ onSuccess }) {
         <button
           type="submit"
           disabled={loading || (!content.trim() && !youtubeUrl.trim())}
-          className="w-full py-2 bg-accent-primary hover:bg-accent-secondary
-                   text-white font-medium rounded-lg transition-colors
+          className="w-full py-2 bg-white hover:bg-gray-200
+                   text-black font-medium rounded-lg transition-colors
                    disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? 'Objavljujem...' : 'Objavi'}

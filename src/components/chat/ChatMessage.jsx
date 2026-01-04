@@ -7,12 +7,12 @@ export default function ChatMessage({ message, isOwn }) {
       <div
         className={`max-w-[80%] px-3 py-2 rounded-lg ${
           isOwn
-            ? 'bg-accent-primary text-white'
+            ? 'bg-gray-700 text-white'
             : 'bg-dark-hover text-gray-100'
         }`}
       >
         {!isOwn && (
-          <p className="text-xs font-medium text-accent-secondary mb-1 capitalize">
+          <p className="text-xs font-medium text-gray-400 mb-1 capitalize">
             {message.user?.name}
           </p>
         )}
