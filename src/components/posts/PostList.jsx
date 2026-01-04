@@ -1,10 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import PostCard from './PostCard'
 
-export default function PostList() {
+export default function PostList({ searchQuery = '' }) {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
+
+  // Filter posts based on search query
+  const filteredPosts = useMemo(() => {
+    if (!searchQuery.trim()) return posts
+
+    const query = searchQuery.toLowerCase()
+    return posts.filter(post => {
+      const title = (post.youtube_title || '').toLowerCase()
+      const content = (post.content || '').toLowerCase()
+      return title.includes(query) || content.includes(query)
+    })
+  }, [posts, searchQuery])
 
   useEffect(() => {
     const fetchPosts = async () => {
@@ -90,9 +102,17 @@ export default function PostList() {
     )
   }
 
+  if (filteredPosts.length === 0) {
+    return (
+      <div className="bg-dark-card rounded-lg p-8 text-center">
+        <p className="text-gray-400">Nema rezultata za "{searchQuery}"</p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
-      {posts.map((post) => (
+      {filteredPosts.map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
     </div>

@@ -10,16 +10,22 @@ export default function PostCard({ post }) {
   const { user, isAdmin } = useAuth()
   const [isEditing, setIsEditing] = useState(false)
   const [editTitle, setEditTitle] = useState(post.youtube_title || '')
+  const [editContent, setEditContent] = useState(post.content || '')
+  const [editYoutubeUrl, setEditYoutubeUrl] = useState(post.youtube_url || '')
   const [showComments, setShowComments] = useState(false)
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
 
   const isOwner = user?.id === post.user_id
 
-  const handleSaveTitle = async () => {
+  const handleSave = async () => {
     const { error } = await supabase
       .from('posts')
-      .update({ youtube_title: editTitle })
+      .update({
+        youtube_url: editYoutubeUrl || null,
+        youtube_title: editTitle || null,
+        content: editContent || null
+      })
       .eq('id', post.id)
 
     if (!error) {
@@ -83,14 +89,12 @@ export default function PostCard({ post }) {
 
         {(isOwner || isAdmin) && (
           <div className="flex items-center gap-2">
-            {post.youtube_url && (
-              <button
-                onClick={() => setIsEditing(!isEditing)}
-                className="text-sm text-gray-400 hover:text-white"
-              >
-                Uredi
-              </button>
-            )}
+            <button
+              onClick={() => setIsEditing(!isEditing)}
+              className="text-sm text-gray-400 hover:text-white"
+            >
+              Uredi
+            </button>
             <button
               onClick={handleDelete}
               className="text-sm text-accent-danger hover:text-red-400"
@@ -109,26 +113,61 @@ export default function PostCard({ post }) {
       {/* Content */}
       <div className="px-4 py-3">
         {isEditing ? (
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={editTitle}
-              onChange={(e) => setEditTitle(e.target.value)}
-              className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded
-                       text-white focus:border-gray-500 focus:outline-none"
-            />
-            <button
-              onClick={handleSaveTitle}
-              className="px-3 py-2 bg-white text-black rounded hover:bg-gray-200"
-            >
-              Sačuvaj
-            </button>
-            <button
-              onClick={() => setIsEditing(false)}
-              className="px-3 py-2 text-gray-400 hover:text-white"
-            >
-              Otkaži
-            </button>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs text-gray-500 mb-1 block">YouTube URL</label>
+              <input
+                type="text"
+                value={editYoutubeUrl}
+                onChange={(e) => setEditYoutubeUrl(e.target.value)}
+                placeholder="https://youtube.com/watch?v=..."
+                className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
+                         text-white focus:border-gray-500 focus:outline-none"
+              />
+            </div>
+            {editYoutubeUrl && (
+              <div>
+                <label className="text-xs text-gray-500 mb-1 block">Naslov</label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="Naslov videa..."
+                  className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
+                           text-white focus:border-gray-500 focus:outline-none"
+                />
+              </div>
+            )}
+            <div>
+              <label className="text-xs text-gray-500 mb-1 block">Tekst</label>
+              <textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                placeholder="Tekst objave..."
+                rows={3}
+                className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
+                         text-white focus:border-gray-500 focus:outline-none resize-none"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={handleSave}
+                className="px-3 py-2 bg-white text-black rounded hover:bg-gray-200"
+              >
+                Sačuvaj
+              </button>
+              <button
+                onClick={() => {
+                  setIsEditing(false)
+                  setEditYoutubeUrl(post.youtube_url || '')
+                  setEditTitle(post.youtube_title || '')
+                  setEditContent(post.content || '')
+                }}
+                className="px-3 py-2 text-gray-400 hover:text-white"
+              >
+                Otkaži
+              </button>
+            </div>
           </div>
         ) : (
           <>

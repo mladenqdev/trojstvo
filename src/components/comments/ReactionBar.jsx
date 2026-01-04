@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import EmojiPicker from 'emoji-picker-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -9,6 +9,22 @@ export default function ReactionBar({ comment }) {
   const { user } = useAuth()
   const [showPicker, setShowPicker] = useState(false)
   const [reactions, setReactions] = useState(comment.reactions || [])
+  const emojiPickerRef = useRef(null)
+
+  // Close emoji picker on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) {
+        setShowPicker(false)
+      }
+    }
+
+    if (showPicker) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showPicker])
 
   // Group reactions by emoji
   const groupedReactions = reactions.reduce((acc, reaction) => {
@@ -107,7 +123,7 @@ export default function ReactionBar({ comment }) {
       </button>
 
       {showPicker && (
-        <div className="absolute bottom-full left-0 mb-2 z-10">
+        <div ref={emojiPickerRef} className="absolute bottom-full left-0 mb-2 z-10">
           <EmojiPicker
             onEmojiClick={handleEmojiClick}
             theme="dark"

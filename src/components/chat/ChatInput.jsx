@@ -1,10 +1,26 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import EmojiPicker from 'emoji-picker-react'
 
 export default function ChatInput({ onSend }) {
   const [content, setContent] = useState('')
   const [showEmoji, setShowEmoji] = useState(false)
   const inputRef = useRef(null)
+  const emojiPickerRef = useRef(null)
+
+  // Close emoji picker on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) {
+        setShowEmoji(false)
+      }
+    }
+
+    if (showEmoji) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showEmoji])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -30,7 +46,7 @@ export default function ChatInput({ onSend }) {
   return (
     <div className="relative border-t border-dark-border p-3">
       {showEmoji && (
-        <div className="absolute bottom-full right-0 mb-2">
+        <div ref={emojiPickerRef} className="absolute bottom-full right-0 mb-2">
           <EmojiPicker
             onEmojiClick={handleEmojiClick}
             theme="dark"

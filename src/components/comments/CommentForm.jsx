@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import EmojiPicker from 'emoji-picker-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -12,6 +12,22 @@ export default function CommentForm({ postId }) {
   const [showMentions, setShowMentions] = useState(false)
   const [mentionFilter, setMentionFilter] = useState('')
   const inputRef = useRef(null)
+  const emojiPickerRef = useRef(null)
+
+  // Close emoji picker on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) {
+        setShowEmoji(false)
+      }
+    }
+
+    if (showEmoji) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showEmoji])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -106,7 +122,7 @@ export default function CommentForm({ postId }) {
   return (
     <div className="relative px-4 py-3 border-t border-dark-border">
       {showEmoji && (
-        <div className="absolute bottom-full left-4 mb-2 z-10">
+        <div ref={emojiPickerRef} className="absolute bottom-full left-4 mb-2 z-10">
           <EmojiPicker
             onEmojiClick={handleEmojiClick}
             theme="dark"

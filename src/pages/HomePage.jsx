@@ -4,15 +4,39 @@ import PostForm from '../components/posts/PostForm'
 
 export default function HomePage() {
   const [showForm, setShowForm] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Početna</h1>
+      <div className="flex items-center gap-4">
+        <div className="flex-1 relative">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+            />
+          </svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Pretraži objave..."
+            className="w-full pl-10 pr-4 py-2 bg-dark-card border border-dark-border rounded-lg
+                     text-white text-sm placeholder-gray-500 focus:border-gray-500
+                     focus:outline-none"
+          />
+        </div>
         <button
           onClick={() => setShowForm(!showForm)}
           className="px-4 py-2 bg-white hover:bg-gray-200
-                   text-black text-sm font-medium rounded-lg transition-colors"
+                   text-black text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
         >
           {showForm ? 'Otkaži' : '+ Nova objava'}
         </button>
@@ -22,7 +46,7 @@ export default function HomePage() {
         <PostForm onSuccess={() => setShowForm(false)} />
       )}
 
-      <PostList />
+      <PostList searchQuery={searchQuery} />
     </div>
   )
 }
