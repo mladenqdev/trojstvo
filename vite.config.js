@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'Trojstvo',
         short_name: 'Trojstvo',
         description: 'Privatni forum za muziku i druženje',
-        theme_color: '#1a1a2e',
-        background_color: '#1a1a2e',
+        theme_color: '#0a0a0a',
+        background_color: '#0a0a0a',
         display: 'standalone',
         start_url: '/',
         icons: [
