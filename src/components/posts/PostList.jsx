@@ -4,14 +4,16 @@ import PostCard from './PostCard'
 
 const POSTS_PER_PAGE = 10
 
-export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
+export default function PostList({ searchQuery = '', sortOrder = 'newest', targetPostId = null, onTargetPostHandled }) {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
   const [isSearching, setIsSearching] = useState(false)
+  const [highlightedPostId, setHighlightedPostId] = useState(null)
   const observerRef = useRef(null)
   const searchTimeoutRef = useRef(null)
+  const postRefs = useRef({})
 
   const fetchPosts = useCallback(async (offset = 0, append = false, search = '') => {
     if (offset === 0) setLoading(true)
@@ -59,6 +61,56 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
       fetchPosts(0, false, '')
     }
   }, [sortOrder, fetchPosts, searchQuery])
+
+  // Handle navigation to a specific post (from notifications)
+  useEffect(() => {
+    if (!targetPostId || loading) return
+
+    const handleTargetPost = async () => {
+      // Check if post is already loaded
+      const existingPost = posts.find(p => p.id === targetPostId)
+
+      if (existingPost) {
+        // Scroll to it and highlight
+        setTimeout(() => {
+          postRefs.current[targetPostId]?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+          })
+          setHighlightedPostId(targetPostId)
+          // Remove highlight after 2 seconds
+          setTimeout(() => setHighlightedPostId(null), 2000)
+        }, 100)
+      } else {
+        // Fetch the specific post and add it at the top
+        const { data } = await supabase
+          .from('posts')
+          .select(`
+            *,
+            user:users(name, avatar_url),
+            comments:comments(count)
+          `)
+          .eq('id', targetPostId)
+          .single()
+
+        if (data) {
+          setPosts(prev => [data, ...prev.filter(p => p.id !== targetPostId)])
+          setTimeout(() => {
+            postRefs.current[targetPostId]?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center'
+            })
+            setHighlightedPostId(targetPostId)
+            setTimeout(() => setHighlightedPostId(null), 2000)
+          }, 100)
+        }
+      }
+
+      onTargetPostHandled?.()
+    }
+
+    handleTargetPost()
+  }, [targetPostId, loading, posts, onTargetPostHandled])
 
   // Debounced search
   useEffect(() => {
@@ -180,7 +232,15 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
       {posts.map((post, index) => (
         <div
           key={post.id}
-          ref={index === posts.length - 1 ? lastPostRef : null}
+          ref={(el) => {
+            postRefs.current[post.id] = el
+            if (index === posts.length - 1) lastPostRef(el)
+          }}
+          className={`transition-all duration-500 rounded-lg ${
+            highlightedPostId === post.id
+              ? 'ring-2 ring-white ring-opacity-50'
+              : ''
+          }`}
         >
           <PostCard post={post} />
         </div>

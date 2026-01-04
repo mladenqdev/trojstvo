@@ -11,6 +11,43 @@ export default function ReactionBar({ comment }) {
   const [reactions, setReactions] = useState(comment.reactions || [])
   const emojiPickerRef = useRef(null)
 
+  // Subscribe to real-time reaction updates
+  useEffect(() => {
+    const channel = supabase
+      .channel(`reactions-${comment.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'reactions',
+        },
+        (payload) => {
+          // For DELETE, Supabase only sends the id - just try to remove it
+          if (payload.eventType === 'DELETE') {
+            setReactions(prev => prev.filter(r => r.id !== payload.old.id))
+            return
+          }
+
+          // Filter for this comment's reactions (INSERT only)
+          if (payload.new?.comment_id !== comment.id) return
+
+          if (payload.eventType === 'INSERT') {
+            setReactions(prev => {
+              // Avoid duplicates
+              if (prev.some(r => r.id === payload.new.id)) return prev
+              return [...prev, payload.new]
+            })
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [comment.id])
+
   // Close emoji picker on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {

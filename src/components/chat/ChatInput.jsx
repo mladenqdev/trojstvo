@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import EmojiPicker from 'emoji-picker-react'
 
-export default function ChatInput({ onSend }) {
+export default function ChatInput({ onSend, onTypingStart, onTypingStop }) {
   const [content, setContent] = useState('')
   const [showEmoji, setShowEmoji] = useState(false)
   const inputRef = useRef(null)
   const emojiPickerRef = useRef(null)
+  const typingTimeoutRef = useRef(null)
 
   // Close emoji picker on outside click
   useEffect(() => {
@@ -26,8 +27,43 @@ export default function ChatInput({ onSend }) {
     e.preventDefault()
     if (!content.trim()) return
 
+    // Stop typing indicator when sending
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current)
+      typingTimeoutRef.current = null
+    }
+    onTypingStop?.()
+
     onSend(content)
     setContent('')
+  }
+
+  const handleInputChange = (e) => {
+    const value = e.target.value
+    setContent(value)
+
+    // Notify typing started
+    if (value.trim()) {
+      onTypingStart?.()
+
+      // Clear existing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+      }
+
+      // Set timeout to stop typing after 2 seconds of inactivity
+      typingTimeoutRef.current = setTimeout(() => {
+        onTypingStop?.()
+        typingTimeoutRef.current = null
+      }, 2000)
+    } else {
+      // Empty input - stop typing
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = null
+      }
+      onTypingStop?.()
+    }
   }
 
   const handleEmojiClick = (emojiData) => {
@@ -72,7 +108,7 @@ export default function ChatInput({ onSend }) {
           ref={inputRef}
           type="text"
           value={content}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           placeholder="Napiši poruku..."
           className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg

@@ -27,18 +27,27 @@ export default function CommentSection({ postId }) {
 
     fetchComments()
 
-    // Subscribe to changes
+    // Subscribe to changes - using global channel with local filtering for reliability
     const channel = supabase
-      .channel(`comments:${postId}`)
+      .channel(`comments-${postId}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'comments',
-          filter: `post_id=eq.${postId}`,
         },
         async (payload) => {
+          // For DELETE, Supabase only sends the id - so we just try to remove it
+          // For INSERT/UPDATE, we filter by post_id
+          if (payload.eventType === 'DELETE') {
+            setComments(prev => prev.filter(c => c.id !== payload.old.id))
+            return
+          }
+
+          // Filter for this post's comments
+          if (payload.new?.post_id !== postId) return
+
           if (payload.eventType === 'INSERT') {
             const { data } = await supabase
               .from('comments')
@@ -51,10 +60,12 @@ export default function CommentSection({ postId }) {
               .single()
 
             if (data) {
-              setComments(prev => [...prev, data])
+              setComments(prev => {
+                // Avoid duplicates
+                if (prev.some(c => c.id === data.id)) return prev
+                return [...prev, data]
+              })
             }
-          } else if (payload.eventType === 'DELETE') {
-            setComments(prev => prev.filter(c => c.id !== payload.old.id))
           } else if (payload.eventType === 'UPDATE') {
             setComments(prev =>
               prev.map(c => c.id === payload.new.id ? { ...c, ...payload.new } : c)

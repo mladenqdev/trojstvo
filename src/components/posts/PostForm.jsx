@@ -46,18 +46,39 @@ export default function PostForm({ onSuccess }) {
 
     setLoading(true)
 
-    const { error: insertError } = await supabase.from('posts').insert({
-      user_id: user.id,
-      content: content.trim() || null,
-      youtube_url: youtubeUrl.trim() || null,
-      youtube_title: youtubeTitle || null,
-    })
+    const { data: newPost, error: insertError } = await supabase
+      .from('posts')
+      .insert({
+        user_id: user.id,
+        content: content.trim() || null,
+        youtube_url: youtubeUrl.trim() || null,
+        youtube_title: youtubeTitle || null,
+      })
+      .select('id')
+      .single()
 
     if (insertError) {
       setError('Greška pri kreiranju objave')
       addToast('Greška pri kreiranju objave', 'error')
       console.error(insertError)
     } else {
+      // Notify all other users about the new post
+      const { data: otherUsers } = await supabase
+        .from('users')
+        .select('id')
+        .neq('id', user.id)
+
+      if (otherUsers && otherUsers.length > 0) {
+        const notifications = otherUsers.map(u => ({
+          user_id: u.id,
+          type: 'new_post',
+          reference_id: newPost.id,
+          reference_type: 'post',
+          from_user_id: user.id,
+        }))
+        await supabase.from('notifications').insert(notifications)
+      }
+
       setContent('')
       setYoutubeUrl('')
       setYoutubeTitle('')

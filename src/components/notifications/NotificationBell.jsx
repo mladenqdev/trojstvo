@@ -39,6 +39,8 @@ export default function NotificationBell() {
     const name = notification.from_user?.name || 'Neko'
 
     switch (notification.type) {
+      case 'new_post':
+        return `${name} je objavio/la novu objavu`
       case 'comment':
         return `${name} je komentarisao tvoju objavu`
       case 'reaction':

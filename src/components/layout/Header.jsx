@@ -1,9 +1,15 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { usePresence } from "../../context/PresenceContext";
 import NotificationBell from "../notifications/NotificationBell";
 
+const ALL_USERS = ['mladen', 'bogdan', 'dragan'];
+
 export default function Header() {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout } = useAuth();
+  const { getOnlineUserNames } = usePresence();
+
+  const onlineNames = getOnlineUserNames();
 
   return (
     <header className="bg-dark-card border-b border-dark-border sticky top-0 z-40">
@@ -14,6 +20,33 @@ export default function Header() {
               <img src="/logo.png" alt="Trojstvo" className="h-8 w-8" />
               <h1 className="text-xl font-bold text-white">Trojstvo</h1>
             </Link>
+
+            {/* Online status indicators */}
+            <div className="hidden sm:flex items-center gap-2 ml-4 pl-4 border-l border-dark-border">
+              {ALL_USERS.map((name) => {
+                const isOnline = onlineNames.includes(name);
+                return (
+                  <div
+                    key={name}
+                    className="flex items-center gap-1.5"
+                    title={isOnline ? `${name} je online` : `${name} je offline`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isOnline ? 'bg-green-500' : 'bg-gray-600'
+                      }`}
+                    />
+                    <span
+                      className={`text-xs capitalize ${
+                        isOnline ? 'text-gray-300' : 'text-gray-500'
+                      }`}
+                    >
+                      {name}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center gap-4">

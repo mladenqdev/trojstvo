@@ -10,8 +10,10 @@ export default function ChatPopup() {
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [typingUsers, setTypingUsers] = useState({})
   const messagesEndRef = useRef(null)
   const lastReadRef = useRef(null)
+  const typingChannelRef = useRef(null)
 
   // Fetch messages
   useEffect(() => {
@@ -78,6 +80,57 @@ export default function ChatPopup() {
     }
   }, [isOpen, user?.id])
 
+  // Subscribe to typing indicators
+  useEffect(() => {
+    if (!user) return
+
+    const channel = supabase.channel('typing-indicators', {
+      config: { broadcast: { self: false } }
+    })
+
+    channel
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload.userId !== user.id) {
+          setTypingUsers(prev => ({
+            ...prev,
+            [payload.userId]: { name: payload.userName, timestamp: Date.now() }
+          }))
+        }
+      })
+      .on('broadcast', { event: 'stopped_typing' }, ({ payload }) => {
+        setTypingUsers(prev => {
+          const updated = { ...prev }
+          delete updated[payload.userId]
+          return updated
+        })
+      })
+      .subscribe()
+
+    typingChannelRef.current = channel
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [user])
+
+  // Clean up stale typing indicators (in case stopped_typing wasn't received)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = Date.now()
+      setTypingUsers(prev => {
+        const updated = { ...prev }
+        Object.keys(updated).forEach(userId => {
+          if (now - updated[userId].timestamp > 3000) {
+            delete updated[userId]
+          }
+        })
+        return updated
+      })
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [])
+
   // Scroll to bottom on new messages
   useEffect(() => {
     if (isOpen) {
@@ -97,6 +150,25 @@ export default function ChatPopup() {
       console.error('Failed to send message:', error)
     }
   }
+
+  const handleTypingStart = () => {
+    typingChannelRef.current?.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { userId: user.id, userName: user.name }
+    })
+  }
+
+  const handleTypingStop = () => {
+    typingChannelRef.current?.send({
+      type: 'broadcast',
+      event: 'stopped_typing',
+      payload: { userId: user.id }
+    })
+  }
+
+  // Get typing users names
+  const typingNames = Object.values(typingUsers).map(u => u.name)
 
   return (
     <>
@@ -156,7 +228,20 @@ export default function ChatPopup() {
             <div ref={messagesEndRef} />
           </div>
 
-          <ChatInput onSend={handleSend} />
+          {/* Typing indicator */}
+          {typingNames.length > 0 && (
+            <div className="px-4 py-2 text-xs text-gray-400 italic border-t border-dark-border">
+              {typingNames.length === 1
+                ? `${typingNames[0]} kuca...`
+                : `${typingNames.join(', ')} kucaju...`}
+            </div>
+          )}
+
+          <ChatInput
+            onSend={handleSend}
+            onTypingStart={handleTypingStart}
+            onTypingStop={handleTypingStop}
+          />
         </div>
       )}
     </>

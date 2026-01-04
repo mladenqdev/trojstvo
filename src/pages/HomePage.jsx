@@ -1,11 +1,24 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PostList from '../components/posts/PostList'
 import PostForm from '../components/posts/PostForm'
 
 export default function HomePage() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [showForm, setShowForm] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
+  const [targetPostId, setTargetPostId] = useState(null)
+
+  // Handle ?post= query parameter for notification navigation
+  useEffect(() => {
+    const postId = searchParams.get('post')
+    if (postId) {
+      setTargetPostId(postId)
+      // Clear the query param from URL after reading it
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   return (
     <div className="space-y-6">
@@ -66,7 +79,12 @@ export default function HomePage() {
         <PostForm onSuccess={() => setShowForm(false)} />
       )}
 
-      <PostList searchQuery={searchQuery} sortOrder={sortOrder} />
+      <PostList
+        searchQuery={searchQuery}
+        sortOrder={sortOrder}
+        targetPostId={targetPostId}
+        onTargetPostHandled={() => setTargetPostId(null)}
+      />
     </div>
   )
 }
