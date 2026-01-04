@@ -1,0 +1,26 @@
+stages:
+  - keep-alive
+
+# Ping Supabase every 6 days to prevent free tier pause
+keep-supabase-alive:
+  stage: keep-alive
+  image: curlimages/curl:latest
+  rules:
+    # Run on schedule only
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    # Allow manual trigger
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+  script:
+    - |
+      response=$(curl -s -o /dev/null -w "%{http_code}" \
+        -X GET "${SUPABASE_URL}/rest/v1/users?select=id&limit=1" \
+        -H "apikey: ${SUPABASE_ANON_KEY}" \
+        -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+
+      if [ "$response" = "200" ]; then
+        echo "✅ Supabase is alive! Response: $response"
+      else
+        echo "❌ Supabase ping failed! Response: $response"
+        exit 1
+      fi
