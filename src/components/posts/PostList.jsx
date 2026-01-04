@@ -4,7 +4,7 @@ import PostCard from './PostCard'
 
 const POSTS_PER_PAGE = 10
 
-export default function PostList({ searchQuery = '' }) {
+export default function PostList({ searchQuery = '', sortOrder = 'newest' }) {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -34,7 +34,7 @@ export default function PostList({ searchQuery = '' }) {
         user:users(name, avatar_url),
         comments:comments(count)
       `)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: sortOrder === 'oldest' })
       .range(offset, offset + POSTS_PER_PAGE - 1)
 
     if (!error) {
@@ -47,13 +47,17 @@ export default function PostList({ searchQuery = '' }) {
     }
     setLoading(false)
     setLoadingMore(false)
-  }, [])
+  }, [sortOrder])
 
-  // Initial fetch
+  // Fetch when sort order changes
   useEffect(() => {
+    setPosts([])
+    setHasMore(true)
     fetchPosts(0, false)
+  }, [sortOrder, fetchPosts])
 
-    // Subscribe to new posts
+  // Subscribe to changes
+  useEffect(() => {
     const channel = supabase
       .channel('posts')
       .on(
@@ -76,7 +80,8 @@ export default function PostList({ searchQuery = '' }) {
               .single()
 
             if (data) {
-              setPosts(prev => [data, ...prev])
+              // Add to beginning for newest, end for oldest
+              setPosts(prev => sortOrder === 'newest' ? [data, ...prev] : [...prev, data])
             }
           } else if (payload.eventType === 'UPDATE') {
             setPosts(prev =>
@@ -94,7 +99,7 @@ export default function PostList({ searchQuery = '' }) {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [fetchPosts])
+  }, [sortOrder])
 
   // Infinite scroll observer
   const lastPostRef = useCallback((node) => {

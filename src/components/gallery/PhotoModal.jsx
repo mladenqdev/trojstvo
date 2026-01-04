@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react'
 import { format } from 'date-fns'
 import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
 
 export default function PhotoModal({ photo, photoUrl, onClose }) {
   const { isAdmin } = useAuth()
+  const { addToast } = useToast()
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
 
@@ -39,7 +41,10 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
     }
 
     // Delete from database
-    await supabase.from('photos').delete().eq('id', photo.id)
+    const { error } = await supabase.from('photos').delete().eq('id', photo.id)
+    if (!error) {
+      addToast('Fotografija obrisana', 'success')
+    }
 
     onClose()
   }
@@ -73,41 +78,35 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
 
         {/* Info bar */}
         <div className="mt-4 flex items-center justify-between text-sm">
-          <div className="flex items-center gap-4">
-            <span className="text-gray-400 capitalize">
-              {photo.user?.name}
-            </span>
-
-            {editingTimestamp ? (
-              <div className="flex items-center gap-2">
-                <input
-                  type="datetime-local"
-                  value={newTimestamp}
-                  onChange={(e) => setNewTimestamp(e.target.value)}
-                  className="px-2 py-1 bg-dark-card border border-dark-border rounded text-white"
-                />
-                <button
-                  onClick={handleTimestampSave}
-                  className="text-accent-success"
-                >
-                  Sačuvaj
-                </button>
-                <button
-                  onClick={() => setEditingTimestamp(false)}
-                  className="text-gray-400"
-                >
-                  Otkaži
-                </button>
-              </div>
-            ) : (
-              <span
-                className={`text-gray-500 ${isAdmin ? 'cursor-pointer hover:text-gray-300' : ''}`}
-                onClick={() => isAdmin && setEditingTimestamp(true)}
+          {editingTimestamp ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="datetime-local"
+                value={newTimestamp}
+                onChange={(e) => setNewTimestamp(e.target.value)}
+                className="px-2 py-1 bg-dark-card border border-dark-border rounded text-white"
+              />
+              <button
+                onClick={handleTimestampSave}
+                className="text-accent-success"
               >
-                {format(new Date(photo.created_at), 'd. MMMM yyyy. HH:mm', { locale: sr })}
-              </span>
-            )}
-          </div>
+                Sačuvaj
+              </button>
+              <button
+                onClick={() => setEditingTimestamp(false)}
+                className="text-gray-400"
+              >
+                Otkaži
+              </button>
+            </div>
+          ) : (
+            <span
+              className={`text-gray-400 ${isAdmin ? 'cursor-pointer hover:text-gray-300' : ''}`}
+              onClick={() => isAdmin && setEditingTimestamp(true)}
+            >
+              {format(new Date(photo.created_at), 'd. MMMM yyyy.', { locale: sr })}
+            </span>
+          )}
 
           {isAdmin && (
             <button

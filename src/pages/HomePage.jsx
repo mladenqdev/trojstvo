@@ -5,10 +5,20 @@ import PostForm from '../components/posts/PostForm'
 export default function HomePage() {
   const [showForm, setShowForm] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('newest')
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
+        <select
+          value={sortOrder}
+          onChange={(e) => setSortOrder(e.target.value)}
+          className="px-3 py-2 bg-dark-card border border-dark-border rounded-lg
+                   text-white text-sm focus:border-gray-500 focus:outline-none"
+        >
+          <option value="newest">Najnovije</option>
+          <option value="oldest">Najstarije</option>
+        </select>
         <div className="flex-1 relative">
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
@@ -46,7 +56,7 @@ export default function HomePage() {
         <PostForm onSuccess={() => setShowForm(false)} />
       )}
 
-      <PostList searchQuery={searchQuery} />
+      <PostList searchQuery={searchQuery} sortOrder={sortOrder} />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { getYouTubeEmbedUrl, getYouTubeThumbnail, extractYouTubeId } from '../..
 
 export default function YouTubePreview({ url }) {
   const [showEmbed, setShowEmbed] = useState(false)
+  const [embedError, setEmbedError] = useState(false)
   const videoId = extractYouTubeId(url)
 
   if (!videoId) return null
@@ -11,6 +12,24 @@ export default function YouTubePreview({ url }) {
   const thumbnailUrl = getYouTubeThumbnail(url, 'hqdefault')
 
   if (showEmbed) {
+    if (embedError) {
+      return (
+        <div className="relative w-full aspect-video bg-dark-card flex items-center justify-center">
+          <div className="text-center p-4">
+            <p className="text-gray-400 mb-2">Ovaj video ne može biti linkovan</p>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-white underline hover:text-gray-300"
+            >
+              Otvori na YouTube
+            </a>
+          </div>
+        </div>
+      )
+    }
+
     return (
       <div className="relative w-full aspect-video bg-black">
         <iframe
@@ -18,6 +37,7 @@ export default function YouTubePreview({ url }) {
           className="absolute inset-0 w-full h-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
+          onError={() => setEmbedError(true)}
         />
       </div>
     )

@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
 import YouTubePreview from './YouTubePreview'
 import CommentSection from './CommentSection'
 
 export default function PostCard({ post }) {
   const { user, isAdmin } = useAuth()
+  const { addToast } = useToast()
   const [isEditing, setIsEditing] = useState(false)
   const [editTitle, setEditTitle] = useState(post.youtube_title || '')
   const [editContent, setEditContent] = useState(post.content || '')
@@ -30,13 +32,19 @@ export default function PostCard({ post }) {
 
     if (!error) {
       setIsEditing(false)
+      addToast('Objava sačuvana', 'success')
+    } else {
+      addToast('Greška pri čuvanju', 'error')
     }
   }
 
   const handleDelete = async () => {
     if (!confirm('Da li si siguran/na da želiš da obrišeš ovu objavu?')) return
 
-    await supabase.from('posts').delete().eq('id', post.id)
+    const { error } = await supabase.from('posts').delete().eq('id', post.id)
+    if (!error) {
+      addToast('Objava obrisana', 'success')
+    }
   }
 
   const handleTimestampSave = async () => {
@@ -105,81 +113,86 @@ export default function PostCard({ post }) {
         )}
       </div>
 
-      {/* YouTube Preview */}
-      {post.youtube_url && (
-        <YouTubePreview url={post.youtube_url} />
-      )}
-
-      {/* Content */}
-      <div className="px-4 py-3">
-        {isEditing ? (
-          <div className="space-y-3">
+      {/* Content/Edit */}
+      {isEditing ? (
+        <div className="px-4 py-3 space-y-3">
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">YouTube URL</label>
+            <input
+              type="text"
+              value={editYoutubeUrl}
+              onChange={(e) => setEditYoutubeUrl(e.target.value)}
+              placeholder="https://youtube.com/watch?v=..."
+              className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
+                       text-white focus:border-gray-500 focus:outline-none"
+            />
+          </div>
+          {editYoutubeUrl && (
             <div>
-              <label className="text-xs text-gray-500 mb-1 block">YouTube URL</label>
+              <label className="text-xs text-gray-500 mb-1 block">Naslov</label>
               <input
                 type="text"
-                value={editYoutubeUrl}
-                onChange={(e) => setEditYoutubeUrl(e.target.value)}
-                placeholder="https://youtube.com/watch?v=..."
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Naslov videa..."
                 className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
                          text-white focus:border-gray-500 focus:outline-none"
               />
             </div>
-            {editYoutubeUrl && (
-              <div>
-                <label className="text-xs text-gray-500 mb-1 block">Naslov</label>
-                <input
-                  type="text"
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  placeholder="Naslov videa..."
-                  className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
-                           text-white focus:border-gray-500 focus:outline-none"
-                />
-              </div>
-            )}
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">Tekst</label>
-              <textarea
-                value={editContent}
-                onChange={(e) => setEditContent(e.target.value)}
-                placeholder="Tekst objave..."
-                rows={3}
-                className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
-                         text-white focus:border-gray-500 focus:outline-none resize-none"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={handleSave}
-                className="px-3 py-2 bg-white text-black rounded hover:bg-gray-200"
-              >
-                Sačuvaj
-              </button>
-              <button
-                onClick={() => {
-                  setIsEditing(false)
-                  setEditYoutubeUrl(post.youtube_url || '')
-                  setEditTitle(post.youtube_title || '')
-                  setEditContent(post.content || '')
-                }}
-                className="px-3 py-2 text-gray-400 hover:text-white"
-              >
-                Otkaži
-              </button>
-            </div>
+          )}
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">Tekst</label>
+            <textarea
+              value={editContent}
+              onChange={(e) => setEditContent(e.target.value)}
+              placeholder="Tekst objave..."
+              rows={3}
+              className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
+                       text-white focus:border-gray-500 focus:outline-none resize-none"
+            />
           </div>
-        ) : (
-          <>
-            {post.youtube_title && (
-              <h3 className="font-medium text-white mb-2">{post.youtube_title}</h3>
-            )}
-            {post.content && (
+          <div className="flex gap-2">
+            <button
+              onClick={handleSave}
+              className="px-3 py-2 bg-white text-black rounded hover:bg-gray-200"
+            >
+              Sačuvaj
+            </button>
+            <button
+              onClick={() => {
+                setIsEditing(false)
+                setEditYoutubeUrl(post.youtube_url || '')
+                setEditTitle(post.youtube_title || '')
+                setEditContent(post.content || '')
+              }}
+              className="px-3 py-2 text-gray-400 hover:text-white"
+            >
+              Otkaži
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Text at top */}
+          {post.content && (
+            <div className="px-4 py-3">
               <p className="text-gray-300 whitespace-pre-wrap">{post.content}</p>
-            )}
-          </>
-        )}
-      </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* YouTube Preview */}
+      {post.youtube_url && !isEditing && (
+        <YouTubePreview url={post.youtube_url} />
+      )}
+
+      {/* Title below video */}
+      {post.youtube_title && !isEditing && (
+        <div className="px-4 py-2">
+          <h3 className="font-medium text-white">{post.youtube_title}</h3>
+        </div>
+      )}
 
       {/* Comments toggle */}
       <div className="px-4 py-3 border-t border-dark-border">

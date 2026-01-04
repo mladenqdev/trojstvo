@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import { fetchYouTubeTitle, extractYouTubeId } from '../../lib/youtube'
 
 export default function PostForm({ onSuccess }) {
   const { user } = useAuth()
+  const { addToast } = useToast()
   const [content, setContent] = useState('')
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [youtubeTitle, setYoutubeTitle] = useState('')
@@ -16,9 +18,14 @@ export default function PostForm({ onSuccess }) {
     if (!youtubeUrl || !extractYouTubeId(youtubeUrl)) return
 
     setFetchingTitle(true)
+    setError('')
     const title = await fetchYouTubeTitle(youtubeUrl)
     if (title) {
       setYoutubeTitle(title)
+    } else {
+      setError('Ovaj video ne može biti linkovan. Probaj neki drugi.')
+      setYoutubeUrl('')
+      setYoutubeTitle('')
     }
     setFetchingTitle(false)
   }
@@ -48,11 +55,13 @@ export default function PostForm({ onSuccess }) {
 
     if (insertError) {
       setError('Greška pri kreiranju objave')
+      addToast('Greška pri kreiranju objave', 'error')
       console.error(insertError)
     } else {
       setContent('')
       setYoutubeUrl('')
       setYoutubeTitle('')
+      addToast('Objava kreirana', 'success')
       onSuccess?.()
     }
 
