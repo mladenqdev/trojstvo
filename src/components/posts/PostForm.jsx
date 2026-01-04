@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
+import { fetchYouTubeTitle, extractYouTubeId } from '../../lib/youtube'
+
+export default function PostForm({ onSuccess }) {
+  const { user } = useAuth()
+  const [content, setContent] = useState('')
+  const [youtubeUrl, setYoutubeUrl] = useState('')
+  const [youtubeTitle, setYoutubeTitle] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [fetchingTitle, setFetchingTitle] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleYoutubeBlur = async () => {
+    if (!youtubeUrl || !extractYouTubeId(youtubeUrl)) return
+
+    setFetchingTitle(true)
+    const title = await fetchYouTubeTitle(youtubeUrl)
+    if (title) {
+      setYoutubeTitle(title)
+    }
+    setFetchingTitle(false)
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+
+    if (!content.trim() && !youtubeUrl.trim()) {
+      setError('Unesi tekst ili YouTube link')
+      return
+    }
+
+    if (youtubeUrl && !extractYouTubeId(youtubeUrl)) {
+      setError('Nevažeći YouTube link')
+      return
+    }
+
+    setLoading(true)
+
+    const { error: insertError } = await supabase.from('posts').insert({
+      user_id: user.id,
+      content: content.trim() || null,
+      youtube_url: youtubeUrl.trim() || null,
+      youtube_title: youtubeTitle || null,
+    })
+
+    if (insertError) {
+      setError('Greška pri kreiranju objave')
+      console.error(insertError)
+    } else {
+      setContent('')
+      setYoutubeUrl('')
+      setYoutubeTitle('')
+      onSuccess?.()
+    }
+
+    setLoading(false)
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="bg-dark-card rounded-lg border border-dark-border p-4">
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            YouTube link (opciono)
+          </label>
+          <input
+            type="text"
+            value={youtubeUrl}
+            onChange={(e) => setYoutubeUrl(e.target.value)}
+            onBlur={handleYoutubeBlur}
+            placeholder="https://youtube.com/watch?v=..."
+            className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
+                     text-white placeholder-gray-500 focus:border-accent-primary
+                     focus:outline-none"
+            disabled={loading}
+          />
+          {fetchingTitle && (
+            <p className="text-sm text-gray-400 mt-1">Učitavam naslov...</p>
+          )}
+          {youtubeTitle && (
+            <div className="mt-2">
+              <label className="block text-sm font-medium text-gray-300 mb-1">
+                Naslov (možeš izmeniti)
+              </label>
+              <input
+                type="text"
+                value={youtubeTitle}
+                onChange={(e) => setYoutubeTitle(e.target.value)}
+                className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
+                         text-white focus:border-accent-primary focus:outline-none"
+                disabled={loading}
+              />
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            Tekst (opciono)
+          </label>
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="Napiši nešto..."
+            rows={3}
+            className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
+                     text-white placeholder-gray-500 focus:border-accent-primary
+                     focus:outline-none resize-none"
+            disabled={loading}
+          />
+        </div>
+
+        {error && (
+          <p className="text-accent-danger text-sm">{error}</p>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading || (!content.trim() && !youtubeUrl.trim())}
+          className="w-full py-2 bg-accent-primary hover:bg-accent-secondary
+                   text-white font-medium rounded-lg transition-colors
+                   disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {loading ? 'Objavljujem...' : 'Objavi'}
+        </button>
+      </div>
+    </form>
+  )
+}

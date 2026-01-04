@@ -1,0 +1,111 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+
+export default function LoginPage() {
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const { login, user } = useAuth()
+  const navigate = useNavigate()
+
+  // Redirect if already logged in
+  if (user) {
+    navigate('/', { replace: true })
+    return null
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      await login(name)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleQuickLogin = async (userName) => {
+    setName(userName)
+    setError('')
+    setLoading(true)
+
+    try {
+      await login(userName)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-white mb-2">Trojstvo</h1>
+          <p className="text-gray-400">Privatni forum za muziku</p>
+        </div>
+
+        <div className="bg-dark-card rounded-lg p-6 border border-dark-border">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">
+                Tvoje ime
+              </label>
+              <input
+                type="text"
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Unesi ime..."
+                className="w-full px-4 py-3 bg-dark-bg border border-dark-border rounded-lg
+                         text-white placeholder-gray-500 focus:border-accent-primary
+                         focus:ring-1 focus:ring-accent-primary transition-colors"
+                disabled={loading}
+              />
+            </div>
+
+            {error && (
+              <p className="text-accent-danger text-sm">{error}</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading || !name.trim()}
+              className="w-full py-3 bg-accent-primary hover:bg-accent-secondary
+                       text-white font-medium rounded-lg transition-colors
+                       disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Prijava...' : 'Prijavi se'}
+            </button>
+          </form>
+
+          <div className="mt-6">
+            <p className="text-center text-gray-500 text-sm mb-3">Ili izaberi:</p>
+            <div className="flex gap-2">
+              {['Mladen', 'Bogdan', 'Dragan'].map((userName) => (
+                <button
+                  key={userName}
+                  onClick={() => handleQuickLogin(userName)}
+                  disabled={loading}
+                  className="flex-1 py-2 bg-dark-hover hover:bg-dark-border
+                           text-gray-300 text-sm rounded-lg transition-colors
+                           disabled:opacity-50"
+                >
+                  {userName}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

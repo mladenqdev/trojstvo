@@ -1,0 +1,81 @@
+import { useState, useRef } from 'react'
+import EmojiPicker from 'emoji-picker-react'
+
+export default function ChatInput({ onSend }) {
+  const [content, setContent] = useState('')
+  const [showEmoji, setShowEmoji] = useState(false)
+  const inputRef = useRef(null)
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!content.trim()) return
+
+    onSend(content)
+    setContent('')
+  }
+
+  const handleEmojiClick = (emojiData) => {
+    setContent(prev => prev + emojiData.emoji)
+    setShowEmoji(false)
+    inputRef.current?.focus()
+  }
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSubmit(e)
+    }
+  }
+
+  return (
+    <div className="relative border-t border-dark-border p-3">
+      {showEmoji && (
+        <div className="absolute bottom-full right-0 mb-2">
+          <EmojiPicker
+            onEmojiClick={handleEmojiClick}
+            theme="dark"
+            width={300}
+            height={350}
+          />
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setShowEmoji(!showEmoji)}
+          className="p-2 text-gray-400 hover:text-white transition-colors"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+
+        <input
+          ref={inputRef}
+          type="text"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Napiši poruku..."
+          className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
+                   text-white text-sm placeholder-gray-500 focus:border-accent-primary
+                   focus:outline-none"
+        />
+
+        <button
+          type="submit"
+          disabled={!content.trim()}
+          className="p-2 text-accent-primary hover:text-accent-secondary
+                   disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  )
+}

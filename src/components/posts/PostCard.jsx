@@ -1,0 +1,165 @@
+import { useState } from 'react'
+import { formatDistanceToNow } from 'date-fns'
+import { sr } from 'date-fns/locale'
+import { useAuth } from '../../context/AuthContext'
+import { supabase } from '../../lib/supabase'
+import YouTubePreview from './YouTubePreview'
+import CommentSection from './CommentSection'
+
+export default function PostCard({ post }) {
+  const { user, isAdmin } = useAuth()
+  const [isEditing, setIsEditing] = useState(false)
+  const [editTitle, setEditTitle] = useState(post.youtube_title || '')
+  const [showComments, setShowComments] = useState(false)
+  const [editingTimestamp, setEditingTimestamp] = useState(false)
+  const [newTimestamp, setNewTimestamp] = useState('')
+
+  const isOwner = user?.id === post.user_id
+
+  const handleSaveTitle = async () => {
+    const { error } = await supabase
+      .from('posts')
+      .update({ youtube_title: editTitle })
+      .eq('id', post.id)
+
+    if (!error) {
+      setIsEditing(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!confirm('Da li si siguran/na da želiš da obrišeš ovu objavu?')) return
+
+    await supabase.from('posts').delete().eq('id', post.id)
+  }
+
+  const handleTimestampSave = async () => {
+    if (!newTimestamp) return
+
+    const { error } = await supabase
+      .from('posts')
+      .update({ created_at: new Date(newTimestamp).toISOString() })
+      .eq('id', post.id)
+
+    if (!error) {
+      setEditingTimestamp(false)
+    }
+  }
+
+  return (
+    <article className="bg-dark-card rounded-lg border border-dark-border overflow-hidden">
+      {/* Header */}
+      <div className="px-4 py-3 border-b border-dark-border flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-white capitalize">{post.user?.name}</span>
+          <span className="text-gray-500">·</span>
+          {editingTimestamp && isAdmin ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="datetime-local"
+                value={newTimestamp}
+                onChange={(e) => setNewTimestamp(e.target.value)}
+                className="px-2 py-1 bg-dark-bg border border-dark-border rounded text-sm text-white"
+              />
+              <button onClick={handleTimestampSave} className="text-accent-success text-sm">
+                Sačuvaj
+              </button>
+              <button onClick={() => setEditingTimestamp(false)} className="text-gray-400 text-sm">
+                Otkaži
+              </button>
+            </div>
+          ) : (
+            <span
+              className={`text-sm text-gray-500 ${isAdmin ? 'cursor-pointer hover:text-gray-300' : ''}`}
+              onClick={() => isAdmin && setEditingTimestamp(true)}
+            >
+              {formatDistanceToNow(new Date(post.created_at), {
+                addSuffix: true,
+                locale: sr,
+              })}
+            </span>
+          )}
+        </div>
+
+        {(isOwner || isAdmin) && (
+          <div className="flex items-center gap-2">
+            {post.youtube_url && (
+              <button
+                onClick={() => setIsEditing(!isEditing)}
+                className="text-sm text-gray-400 hover:text-white"
+              >
+                Uredi
+              </button>
+            )}
+            <button
+              onClick={handleDelete}
+              className="text-sm text-accent-danger hover:text-red-400"
+            >
+              Obriši
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* YouTube Preview */}
+      {post.youtube_url && (
+        <YouTubePreview url={post.youtube_url} />
+      )}
+
+      {/* Content */}
+      <div className="px-4 py-3">
+        {isEditing ? (
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded
+                       text-white focus:border-accent-primary focus:outline-none"
+            />
+            <button
+              onClick={handleSaveTitle}
+              className="px-3 py-2 bg-accent-primary text-white rounded hover:bg-accent-secondary"
+            >
+              Sačuvaj
+            </button>
+            <button
+              onClick={() => setIsEditing(false)}
+              className="px-3 py-2 text-gray-400 hover:text-white"
+            >
+              Otkaži
+            </button>
+          </div>
+        ) : (
+          <>
+            {post.youtube_title && (
+              <h3 className="font-medium text-white mb-2">{post.youtube_title}</h3>
+            )}
+            {post.content && (
+              <p className="text-gray-300 whitespace-pre-wrap">{post.content}</p>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Comments toggle */}
+      <div className="px-4 py-3 border-t border-dark-border">
+        <button
+          onClick={() => setShowComments(!showComments)}
+          className="text-sm text-gray-400 hover:text-white flex items-center gap-2"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+          {post.comments?.[0]?.count || 0} komentara
+        </button>
+      </div>
+
+      {/* Comments section */}
+      {showComments && (
+        <CommentSection postId={post.id} />
+      )}
+    </article>
+  )
+}

@@ -1,0 +1,164 @@
+import { useState, useEffect, useRef } from 'react'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
+import ChatMessage from '../chat/ChatMessage'
+import ChatInput from '../chat/ChatInput'
+
+export default function ChatPopup() {
+  const { user } = useAuth()
+  const [isOpen, setIsOpen] = useState(false)
+  const [messages, setMessages] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
+  const messagesEndRef = useRef(null)
+  const lastReadRef = useRef(null)
+
+  // Fetch messages
+  useEffect(() => {
+    if (!isOpen) return
+
+    const fetchMessages = async () => {
+      setLoading(true)
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select(`
+          *,
+          user:users(name, avatar_url)
+        `)
+        .order('created_at', { ascending: true })
+        .limit(100)
+
+      if (!error) {
+        setMessages(data || [])
+        setUnreadCount(0)
+        lastReadRef.current = new Date().toISOString()
+      }
+      setLoading(false)
+    }
+
+    fetchMessages()
+  }, [isOpen])
+
+  // Subscribe to new messages
+  useEffect(() => {
+    const channel = supabase
+      .channel('chat')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+        },
+        async (payload) => {
+          // Fetch the complete message with user info
+          const { data } = await supabase
+            .from('chat_messages')
+            .select(`
+              *,
+              user:users(name, avatar_url)
+            `)
+            .eq('id', payload.new.id)
+            .single()
+
+          if (data) {
+            setMessages(prev => [...prev, data])
+
+            // Increment unread if chat is closed and not our message
+            if (!isOpen && data.user_id !== user?.id) {
+              setUnreadCount(prev => prev + 1)
+            }
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [isOpen, user?.id])
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    if (isOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [messages, isOpen])
+
+  const handleSend = async (content) => {
+    if (!content.trim() || !user) return
+
+    const { error } = await supabase.from('chat_messages').insert({
+      user_id: user.id,
+      content: content.trim(),
+    })
+
+    if (error) {
+      console.error('Failed to send message:', error)
+    }
+  }
+
+  return (
+    <>
+      {/* Chat button */}
+      <button
+        onClick={() => {
+          setIsOpen(!isOpen)
+          if (!isOpen) setUnreadCount(0)
+        }}
+        className="fixed bottom-6 right-6 w-14 h-14 bg-accent-primary hover:bg-accent-secondary
+                 rounded-full shadow-lg flex items-center justify-center transition-colors z-50"
+      >
+        {isOpen ? (
+          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        ) : (
+          <>
+            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-accent-danger
+                           rounded-full text-xs text-white flex items-center justify-center">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </>
+        )}
+      </button>
+
+      {/* Chat window */}
+      {isOpen && (
+        <div className="fixed bottom-24 right-6 w-80 sm:w-96 h-[28rem] bg-dark-card
+                      border border-dark-border rounded-lg shadow-xl flex flex-col z-50">
+          <div className="px-4 py-3 border-b border-dark-border">
+            <h3 className="font-semibold text-white">Chat</h3>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {loading ? (
+              <div className="text-center text-gray-400 py-4">Učitavanje...</div>
+            ) : messages.length === 0 ? (
+              <div className="text-center text-gray-400 py-4">
+                Nema poruka. Budi prvi!
+              </div>
+            ) : (
+              messages.map((message) => (
+                <ChatMessage
+                  key={message.id}
+                  message={message}
+                  isOwn={message.user_id === user?.id}
+                />
+              ))
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <ChatInput onSend={handleSend} />
+        </div>
+      )}
+    </>
+  )
+}

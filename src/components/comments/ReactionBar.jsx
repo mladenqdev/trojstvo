@@ -1,0 +1,121 @@
+import { useState } from 'react'
+import EmojiPicker from 'emoji-picker-react'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
+
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥', '👏']
+
+export default function ReactionBar({ comment }) {
+  const { user } = useAuth()
+  const [showPicker, setShowPicker] = useState(false)
+  const [reactions, setReactions] = useState(comment.reactions || [])
+
+  // Group reactions by emoji
+  const groupedReactions = reactions.reduce((acc, reaction) => {
+    if (!acc[reaction.emoji]) {
+      acc[reaction.emoji] = []
+    }
+    acc[reaction.emoji].push(reaction.user_id)
+    return acc
+  }, {})
+
+  const toggleReaction = async (emoji) => {
+    const existingReaction = reactions.find(
+      r => r.emoji === emoji && r.user_id === user.id
+    )
+
+    if (existingReaction) {
+      // Remove reaction
+      await supabase.from('reactions').delete().eq('id', existingReaction.id)
+      setReactions(prev => prev.filter(r => r.id !== existingReaction.id))
+    } else {
+      // Add reaction
+      const { data, error } = await supabase
+        .from('reactions')
+        .insert({
+          comment_id: comment.id,
+          user_id: user.id,
+          emoji,
+        })
+        .select()
+        .single()
+
+      if (!error && data) {
+        setReactions(prev => [...prev, data])
+
+        // Create notification if reacting to someone else's comment
+        if (comment.user_id !== user.id) {
+          await supabase.from('notifications').insert({
+            user_id: comment.user_id,
+            type: 'reaction',
+            reference_id: comment.id,
+            reference_type: 'comment',
+            from_user_id: user.id,
+          })
+        }
+      }
+    }
+  }
+
+  const handleEmojiClick = (emojiData) => {
+    toggleReaction(emojiData.emoji)
+    setShowPicker(false)
+  }
+
+  return (
+    <div className="relative flex items-center gap-1 mt-2">
+      {/* Existing reactions */}
+      {Object.entries(groupedReactions).map(([emoji, userIds]) => (
+        <button
+          key={emoji}
+          onClick={() => toggleReaction(emoji)}
+          className={`px-2 py-0.5 rounded-full text-xs flex items-center gap-1 transition-colors
+                    ${userIds.includes(user.id)
+                      ? 'bg-accent-primary/20 text-accent-primary'
+                      : 'bg-dark-border text-gray-400 hover:bg-dark-hover'
+                    }`}
+        >
+          <span>{emoji}</span>
+          <span>{userIds.length}</span>
+        </button>
+      ))}
+
+      {/* Quick reactions */}
+      <div className="flex items-center gap-0.5 ml-1">
+        {QUICK_REACTIONS.filter(e => !groupedReactions[e]).slice(0, 3).map((emoji) => (
+          <button
+            key={emoji}
+            onClick={() => toggleReaction(emoji)}
+            className="p-1 text-gray-500 hover:text-gray-300 transition-colors opacity-0
+                     group-hover:opacity-100"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+
+      {/* Add reaction button */}
+      <button
+        onClick={() => setShowPicker(!showPicker)}
+        className="p-1 text-gray-500 hover:text-gray-300 transition-colors opacity-0
+                 group-hover:opacity-100"
+      >
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+            d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+      </button>
+
+      {showPicker && (
+        <div className="absolute bottom-full left-0 mb-2 z-10">
+          <EmojiPicker
+            onEmojiClick={handleEmojiClick}
+            theme="dark"
+            width={300}
+            height={350}
+          />
+        </div>
+      )}
+    </div>
+  )
+}

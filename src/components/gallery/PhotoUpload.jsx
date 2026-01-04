@@ -1,0 +1,189 @@
+import { useState, useRef } from 'react'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
+import { compressImage, createThumbnail, validateImage } from '../../lib/imageCompression'
+
+export default function PhotoUpload({ onSuccess }) {
+  const { user } = useAuth()
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [progress, setProgress] = useState('')
+  const [error, setError] = useState('')
+  const inputRef = useRef(null)
+
+  const handleFileSelect = (e) => {
+    const selectedFile = e.target.files?.[0]
+    if (!selectedFile) return
+
+    const validation = validateImage(selectedFile)
+    if (!validation.valid) {
+      setError(validation.error)
+      return
+    }
+
+    setFile(selectedFile)
+    setError('')
+
+    // Create preview
+    const reader = new FileReader()
+    reader.onload = (e) => setPreview(e.target.result)
+    reader.readAsDataURL(selectedFile)
+  }
+
+  const handleUpload = async () => {
+    if (!file || !user) return
+
+    setLoading(true)
+    setError('')
+
+    try {
+      // Compress image
+      setProgress('Kompresovanje slike...')
+      const compressedFile = await compressImage(file)
+
+      // Create thumbnail
+      setProgress('Kreiranje thumbnail-a...')
+      const thumbnail = await createThumbnail(file)
+
+      // Generate unique file names
+      const timestamp = Date.now()
+      const ext = 'jpg'
+      const mainPath = `${user.id}/${timestamp}.${ext}`
+      const thumbPath = `${user.id}/${timestamp}_thumb.${ext}`
+
+      // Upload main image
+      setProgress('Upload slike...')
+      const { error: mainError } = await supabase.storage
+        .from('photos')
+        .upload(mainPath, compressedFile, {
+          contentType: 'image/jpeg',
+        })
+
+      if (mainError) throw mainError
+
+      // Upload thumbnail
+      setProgress('Upload thumbnail-a...')
+      const { error: thumbError } = await supabase.storage
+        .from('photos')
+        .upload(thumbPath, thumbnail, {
+          contentType: 'image/jpeg',
+        })
+
+      if (thumbError) {
+        console.warn('Thumbnail upload failed:', thumbError)
+      }
+
+      // Create database record
+      setProgress('Čuvanje...')
+      const { error: dbError } = await supabase.from('photos').insert({
+        user_id: user.id,
+        storage_path: mainPath,
+        thumbnail_path: thumbError ? null : thumbPath,
+      })
+
+      if (dbError) throw dbError
+
+      setFile(null)
+      setPreview(null)
+      setProgress('')
+      onSuccess?.()
+    } catch (err) {
+      console.error('Upload failed:', err)
+      setError('Greška pri uploadu. Pokušaj ponovo.')
+    } finally {
+      setLoading(false)
+      setProgress('')
+    }
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    const droppedFile = e.dataTransfer.files?.[0]
+    if (droppedFile) {
+      const validation = validateImage(droppedFile)
+      if (!validation.valid) {
+        setError(validation.error)
+        return
+      }
+      setFile(droppedFile)
+      setError('')
+
+      const reader = new FileReader()
+      reader.onload = (e) => setPreview(e.target.result)
+      reader.readAsDataURL(droppedFile)
+    }
+  }
+
+  return (
+    <div className="bg-dark-card rounded-lg border border-dark-border p-4">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/gif,image/webp"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
+
+      {!preview ? (
+        <div
+          onClick={() => inputRef.current?.click()}
+          onDrop={handleDrop}
+          onDragOver={(e) => e.preventDefault()}
+          className="border-2 border-dashed border-dark-border rounded-lg p-8 text-center
+                   cursor-pointer hover:border-accent-primary transition-colors"
+        >
+          <svg className="w-12 h-12 mx-auto text-gray-500 mb-3" fill="none" stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <p className="text-gray-400 mb-1">Klikni ili prevuci sliku ovde</p>
+          <p className="text-gray-500 text-sm">JPG, PNG, GIF ili WebP (max 10MB)</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
+            <img
+              src={preview}
+              alt="Preview"
+              className="w-full h-full object-contain"
+            />
+          </div>
+
+          {error && (
+            <p className="text-accent-danger text-sm">{error}</p>
+          )}
+
+          {progress && (
+            <p className="text-gray-400 text-sm">{progress}</p>
+          )}
+
+          <div className="flex gap-2">
+            <button
+              onClick={handleUpload}
+              disabled={loading}
+              className="flex-1 py-2 bg-accent-primary hover:bg-accent-secondary
+                       text-white font-medium rounded-lg transition-colors
+                       disabled:opacity-50"
+            >
+              {loading ? 'Upload...' : 'Dodaj fotografiju'}
+            </button>
+
+            <button
+              onClick={() => {
+                setFile(null)
+                setPreview(null)
+                setError('')
+              }}
+              disabled={loading}
+              className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+            >
+              Otkaži
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
