@@ -1,128 +1,134 @@
-import { useState, useRef, useEffect } from 'react'
-import EmojiPicker from 'emoji-picker-react'
-import { supabase } from '../../lib/supabase'
-import { useAuth } from '../../context/AuthContext'
+import { useState, useRef, useEffect } from "react";
+import EmojiPicker from "emoji-picker-react";
+import { supabase } from "../../lib/supabase";
+import { useAuth } from "../../context/AuthContext";
 
-const USERS = ['mladen', 'bogdan', 'dragan']
+const USERS = ["mladen", "bogdan", "dragan"];
 
 export default function CommentForm({ postId }) {
-  const { user } = useAuth()
-  const [content, setContent] = useState('')
-  const [showEmoji, setShowEmoji] = useState(false)
-  const [showMentions, setShowMentions] = useState(false)
-  const [mentionFilter, setMentionFilter] = useState('')
-  const inputRef = useRef(null)
-  const emojiPickerRef = useRef(null)
+  const { user } = useAuth();
+  const [content, setContent] = useState("");
+  const [showEmoji, setShowEmoji] = useState(false);
+  const [showMentions, setShowMentions] = useState(false);
+  const [mentionFilter, setMentionFilter] = useState("");
+  const inputRef = useRef(null);
+  const emojiPickerRef = useRef(null);
 
   // Close emoji picker on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) {
-        setShowEmoji(false)
+      if (
+        emojiPickerRef.current &&
+        !emojiPickerRef.current.contains(e.target)
+      ) {
+        setShowEmoji(false);
       }
-    }
+    };
 
     if (showEmoji) {
-      document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener("mousedown", handleClickOutside);
     }
 
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showEmoji])
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showEmoji]);
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    if (!content.trim()) return
+    e.preventDefault();
+    if (!content.trim()) return;
 
     // Create comment
     const { data: commentData, error } = await supabase
-      .from('comments')
+      .from("comments")
       .insert({
         post_id: postId,
         user_id: user.id,
         content: content.trim(),
       })
       .select()
-      .single()
+      .single();
 
     if (error) {
-      console.error('Failed to post comment:', error)
-      return
+      console.error("Failed to post comment:", error);
+      return;
     }
 
     // Handle mentions - create notifications
-    const mentions = content.match(/@(\w+)/g) || []
+    const mentions = content.match(/@(\w+)/g) || [];
     for (const mention of mentions) {
-      const mentionedName = mention.slice(1).toLowerCase()
+      const mentionedName = mention.slice(1).toLowerCase();
       if (mentionedName !== user.name) {
         // Get mentioned user's ID
         const { data: mentionedUser } = await supabase
-          .from('users')
-          .select('id')
-          .eq('name', mentionedName)
-          .single()
+          .from("users")
+          .select("id")
+          .eq("name", mentionedName)
+          .single();
 
         if (mentionedUser) {
           // Create notification
-          await supabase.from('notifications').insert({
+          await supabase.from("notifications").insert({
             user_id: mentionedUser.id,
-            type: 'mention',
+            type: "mention",
             reference_id: postId,
-            reference_type: 'post',
+            reference_type: "post",
             from_user_id: user.id,
-          })
+          });
 
           // Create mention record
-          await supabase.from('mentions').insert({
+          await supabase.from("mentions").insert({
             user_id: mentionedUser.id,
-            source_type: 'comment',
+            source_type: "comment",
             source_id: commentData.id,
-          })
+          });
         }
       }
     }
 
-    setContent('')
-  }
+    setContent("");
+  };
 
   const handleInputChange = (e) => {
-    const value = e.target.value
-    setContent(value)
+    const value = e.target.value;
+    setContent(value);
 
     // Check for @ mentions
-    const lastAtIndex = value.lastIndexOf('@')
+    const lastAtIndex = value.lastIndexOf("@");
     if (lastAtIndex !== -1) {
-      const afterAt = value.slice(lastAtIndex + 1)
-      if (!afterAt.includes(' ')) {
-        setMentionFilter(afterAt.toLowerCase())
-        setShowMentions(true)
-        return
+      const afterAt = value.slice(lastAtIndex + 1);
+      if (!afterAt.includes(" ")) {
+        setMentionFilter(afterAt.toLowerCase());
+        setShowMentions(true);
+        return;
       }
     }
-    setShowMentions(false)
-  }
+    setShowMentions(false);
+  };
 
   const insertMention = (name) => {
-    const lastAtIndex = content.lastIndexOf('@')
-    const newContent = content.slice(0, lastAtIndex) + `@${name} `
-    setContent(newContent)
-    setShowMentions(false)
-    inputRef.current?.focus()
-  }
+    const lastAtIndex = content.lastIndexOf("@");
+    const newContent = content.slice(0, lastAtIndex) + `@${name} `;
+    setContent(newContent);
+    setShowMentions(false);
+    inputRef.current?.focus();
+  };
 
   const handleEmojiClick = (emojiData) => {
-    setContent(prev => prev + emojiData.emoji)
-    setShowEmoji(false)
-    inputRef.current?.focus()
-  }
+    setContent((prev) => prev + emojiData.emoji);
+    setShowEmoji(false);
+    inputRef.current?.focus();
+  };
 
   const filteredUsers = USERS.filter(
-    name => name.includes(mentionFilter) && name !== user.name
-  )
+    (name) => name.includes(mentionFilter) && name !== user.name
+  );
 
   return (
     <div className="relative px-4 py-3 border-t border-dark-border">
       {showEmoji && (
-        <div ref={emojiPickerRef} className="absolute bottom-full left-4 mb-2 z-10">
+        <div
+          ref={emojiPickerRef}
+          className="absolute bottom-full left-4 mb-2 z-10"
+        >
           <EmojiPicker
             onEmojiClick={handleEmojiClick}
             theme="dark"
@@ -133,8 +139,10 @@ export default function CommentForm({ postId }) {
       )}
 
       {showMentions && filteredUsers.length > 0 && (
-        <div className="absolute bottom-full left-4 mb-2 bg-dark-card border border-dark-border
-                      rounded-lg shadow-lg overflow-hidden z-10">
+        <div
+          className="absolute bottom-full left-4 mb-2 bg-dark-card border border-dark-border
+                      rounded-lg shadow-lg overflow-hidden z-10"
+        >
           {filteredUsers.map((name) => (
             <button
               key={name}
@@ -152,11 +160,20 @@ export default function CommentForm({ postId }) {
         <button
           type="button"
           onClick={() => setShowEmoji(!showEmoji)}
-          className="p-2 text-gray-400 hover:text-white transition-colors"
+          className="hidden sm:block p-2 text-gray-400 hover:text-white transition-colors"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg
+            className="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
         </button>
 
@@ -165,7 +182,7 @@ export default function CommentForm({ postId }) {
           type="text"
           value={content}
           onChange={handleInputChange}
-          placeholder="Napiši komentar... (koristi @ za tagovanje)"
+          placeholder="Komentar... (koristi @ za tagovanje)"
           className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
                    text-white text-base placeholder-gray-500 focus:border-gray-500
                    focus:outline-none"
@@ -182,5 +199,5 @@ export default function CommentForm({ postId }) {
         </button>
       </form>
     </div>
-  )
+  );
 }

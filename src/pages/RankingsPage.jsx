@@ -41,7 +41,7 @@ export default function RankingsPage() {
         />
       )}
 
-      <AuthorList onEdit={isAdmin ? handleEdit : undefined} />
+      <AuthorList onEdit={isAdmin ? handleEdit : undefined} isAdmin={isAdmin} />
 
       <div className="pt-6 border-t border-dark-border">
         <h2 className="text-xl font-semibold text-white mb-4">Diskusija</h2>

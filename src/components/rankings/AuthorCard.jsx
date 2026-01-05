@@ -1,16 +1,33 @@
 import { useState } from 'react'
 
-export default function AuthorCard({ author, showRank, onEdit }) {
+export default function AuthorCard({ author, showRank, onEdit, isDraggable, onDragStart, onDragOver, onDrop, isDragOver }) {
   const [isOpen, setIsOpen] = useState(false)
 
+  const songs = author.songs || []
+
   return (
-    <div className="bg-dark-card rounded-lg border border-dark-border overflow-hidden">
+    <div
+      className={`bg-dark-card rounded-lg border overflow-hidden transition-colors
+                ${isDragOver ? 'border-white bg-dark-hover' : 'border-dark-border'}`}
+      draggable={isDraggable}
+      onDragStart={(e) => onDragStart?.(e, author)}
+      onDragOver={(e) => onDragOver?.(e, author)}
+      onDrop={(e) => onDrop?.(e, author)}
+    >
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-dark-hover
                  transition-colors text-left"
       >
         <div className="flex items-center gap-3">
+          {isDraggable && (
+            <span className="cursor-grab text-gray-500 hover:text-gray-300">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d="M4 8h16M4 16h16" />
+              </svg>
+            </span>
+          )}
           {showRank && (
             <span className="w-8 h-8 flex items-center justify-center bg-gray-700
                           text-white font-bold rounded-full text-sm">
@@ -48,26 +65,61 @@ export default function AuthorCard({ author, showRank, onEdit }) {
       </button>
 
       {isOpen && (
-        <div className="px-4 py-3 border-t border-dark-border bg-dark-bg/50">
-          {author.bio ? (
-            <p className="text-gray-300 text-sm mb-3 whitespace-pre-wrap">{author.bio}</p>
-          ) : (
-            <p className="text-gray-500 text-sm mb-3 italic">Nema biografije.</p>
-          )}
+        <div className="border-t border-dark-border bg-dark-bg/50">
+          {/* Top section: Image + Biography */}
+          <div className="p-4 flex gap-4">
+            {/* Author image */}
+            {author.image_url ? (
+              <img
+                src={author.image_url}
+                alt={author.name}
+                className="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded-lg flex-shrink-0"
+              />
+            ) : (
+              <div className="w-28 h-28 sm:w-32 sm:h-32 bg-dark-border rounded-lg flex-shrink-0
+                            flex items-center justify-center">
+                <svg className="w-12 h-12 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </div>
+            )}
 
-          {author.playlist_url && (
-            <a
-              href={author.playlist_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm text-gray-300
-                       hover:text-white"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
-              </svg>
-              Best Of Playlist
-            </a>
+            {/* Biography */}
+            <div className="flex-1 min-w-0">
+              {author.bio ? (
+                <p className="text-gray-300 text-sm whitespace-pre-wrap">{author.bio}</p>
+              ) : (
+                <p className="text-gray-500 text-sm italic">Nema biografije.</p>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom section: Best songs */}
+          {songs.length > 0 && (
+            <div className="px-4 pb-4">
+              <h4 className="text-sm font-medium text-gray-400 mb-2">Najbolje pesme:</h4>
+              <ul className="space-y-1">
+                {songs.map((song, index) => (
+                  <li key={index} className="flex items-center gap-2 text-sm">
+                    <span className="text-gray-500">-</span>
+                    {song.url ? (
+                      <a
+                        href={song.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-white hover:text-gray-300 hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {song.name}
+                      </a>
+                    ) : (
+                      <span className="text-gray-300">{song.name}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       )}

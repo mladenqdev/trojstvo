@@ -1,22 +1,83 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 
 export default function AuthorForm({ author, onClose }) {
   const [name, setName] = useState(author?.name || '')
   const [rank, setRank] = useState(author?.rank || 1)
   const [bio, setBio] = useState(author?.bio || '')
-  const [playlistUrl, setPlaylistUrl] = useState(author?.playlist_url || '')
+  const [imageUrl, setImageUrl] = useState(author?.image_url || '')
+  const [songs, setSongs] = useState(author?.songs || [])
   const [loading, setLoading] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const fileInputRef = useRef(null)
+
+  // New song form
+  const [newSongName, setNewSongName] = useState('')
+  const [newSongUrl, setNewSongUrl] = useState('')
 
   useEffect(() => {
     if (author) {
       setName(author.name)
       setRank(author.rank)
       setBio(author.bio || '')
-      setPlaylistUrl(author.playlist_url || '')
+      setImageUrl(author.image_url || '')
+      setSongs(author.songs || [])
     }
   }, [author])
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    setError('')
+
+    const fileExt = file.name.split('.').pop()
+    const fileName = `author-${Date.now()}.${fileExt}`
+    const filePath = `authors/${fileName}`
+
+    const { error: uploadError } = await supabase.storage
+      .from('photos')
+      .upload(filePath, file)
+
+    if (uploadError) {
+      setError('Greška pri uploadu slike')
+      console.error(uploadError)
+      setUploading(false)
+      return
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('photos')
+      .getPublicUrl(filePath)
+
+    setImageUrl(publicUrl)
+    setUploading(false)
+  }
+
+  const handleAddSong = (e) => {
+    if (e) e.preventDefault()
+    if (!newSongName.trim()) return
+
+    setSongs([...songs, {
+      name: newSongName.trim(),
+      url: newSongUrl.trim() || null
+    }])
+    setNewSongName('')
+    setNewSongUrl('')
+  }
+
+  const handleSongKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      handleAddSong()
+    }
+  }
+
+  const handleRemoveSong = (index) => {
+    setSongs(songs.filter((_, i) => i !== index))
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -33,7 +94,8 @@ export default function AuthorForm({ author, onClose }) {
       name: name.trim(),
       rank: Number(rank),
       bio: bio.trim() || null,
-      playlist_url: playlistUrl.trim() || null,
+      image_url: imageUrl || null,
+      songs: songs,
     }
 
     let result
@@ -73,6 +135,54 @@ export default function AuthorForm({ author, onClose }) {
       </h3>
 
       <div className="space-y-4">
+        {/* Image upload */}
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            Slika autora
+          </label>
+          <div className="flex items-start gap-4">
+            {imageUrl ? (
+              <div className="relative">
+                <img
+                  src={imageUrl}
+                  alt="Author"
+                  className="w-24 h-24 object-cover rounded-lg"
+                />
+                <button
+                  type="button"
+                  onClick={() => setImageUrl('')}
+                  className="absolute -top-2 -right-2 w-6 h-6 bg-accent-danger rounded-full
+                           flex items-center justify-center text-white text-xs"
+                >
+                  ×
+                </button>
+              </div>
+            ) : (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="w-24 h-24 bg-dark-bg border border-dark-border border-dashed rounded-lg
+                         flex items-center justify-center cursor-pointer hover:border-gray-500 transition-colors"
+              >
+                {uploading ? (
+                  <span className="text-gray-500 text-xs">...</span>
+                ) : (
+                  <svg className="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                      d="M12 4v16m8-8H4" />
+                  </svg>
+                )}
+              </div>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+            />
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -111,27 +221,83 @@ export default function AuthorForm({ author, onClose }) {
           <textarea
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            rows={3}
+            rows={4}
+            placeholder="Kratki tekst o autoru..."
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white text-base focus:border-gray-500 focus:outline-none resize-none"
+                     text-white text-base placeholder-gray-500 focus:border-gray-500 focus:outline-none resize-none"
             disabled={loading}
           />
         </div>
 
+        {/* Songs section */}
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            Best Of Playlist URL (opciono)
+            Najbolje pesme
           </label>
-          <input
-            type="url"
-            value={playlistUrl}
-            onChange={(e) => setPlaylistUrl(e.target.value)}
-            placeholder="https://youtube.com/playlist?list=..."
-            className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white text-base placeholder-gray-500 focus:border-gray-500
-                     focus:outline-none"
-            disabled={loading}
-          />
+
+          {/* Existing songs */}
+          {songs.length > 0 && (
+            <div className="space-y-2 mb-3">
+              {songs.map((song, index) => (
+                <div key={index} className="flex items-center gap-2 bg-dark-bg rounded-lg p-2">
+                  <span className="flex-1 text-sm text-white truncate">{song.name}</span>
+                  {song.url && (
+                    <a
+                      href={song.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-gray-400 hover:text-white"
+                    >
+                      link
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveSong(index)}
+                    className="text-gray-400 hover:text-accent-danger"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Add new song */}
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={newSongName}
+              onChange={(e) => setNewSongName(e.target.value)}
+              onKeyDown={handleSongKeyDown}
+              placeholder="Naziv pesme"
+              className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
+                       text-white text-sm placeholder-gray-500 focus:border-gray-500 focus:outline-none"
+            />
+            <input
+              type="url"
+              value={newSongUrl}
+              onChange={(e) => setNewSongUrl(e.target.value)}
+              onKeyDown={handleSongKeyDown}
+              placeholder="Link (opciono)"
+              className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
+                       text-white text-sm placeholder-gray-500 focus:border-gray-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleAddSong}
+              disabled={!newSongName.trim()}
+              className="px-3 py-2 bg-dark-border hover:bg-gray-600 text-white text-sm rounded-lg
+                       transition-colors disabled:opacity-50"
+            >
+              +
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mt-1">
+            Pritisni Enter ili + da dodaš pesmu
+          </p>
         </div>
 
         {error && (
