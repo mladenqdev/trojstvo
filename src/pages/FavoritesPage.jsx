@@ -184,7 +184,7 @@ export default function FavoritesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         {/* Sort dropdown */}
         <div className="relative">
           <select
@@ -264,7 +264,11 @@ export default function FavoritesPage() {
               key={post.id}
               ref={index === posts.length - 1 ? lastPostRef : null}
             >
-              <PostCard post={post} initialFavorite={true} />
+              <PostCard
+                post={post}
+                initialFavorite={true}
+                onUnfavorite={(postId) => setPosts(prev => prev.filter(p => p.id !== postId))}
+              />
             </div>
           ))}
           {loadingMore && (

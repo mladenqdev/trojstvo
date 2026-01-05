@@ -9,7 +9,7 @@ const navItems = [
 
 export default function Navigation() {
   return (
-    <nav className="bg-dark-card border-b border-dark-border">
+    <nav className="bg-dark-card border-b border-dark-border sticky top-14 z-30">
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="flex gap-1">
           {navItems.map((item) => (

@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext'
 import Header from './components/layout/Header'
 import Navigation from './components/layout/Navigation'
 import ChatPopup from './components/layout/ChatPopup'
+import MobilePresenceBar from './components/layout/MobilePresenceBar'
 import HomePage from './pages/HomePage'
 import FavoritesPage from './pages/FavoritesPage'
 import RankingsPage from './pages/RankingsPage'
@@ -32,10 +33,11 @@ function AppLayout({ children }) {
     <div className="min-h-screen flex flex-col">
       <Header />
       <Navigation />
-      <main className="flex-1 container mx-auto px-4 py-6 max-w-4xl">
+      <main className="flex-1 container mx-auto px-4 py-6 pb-14 sm:pb-6 max-w-4xl">
         {children}
       </main>
       <ChatPopup />
+      <MobilePresenceBar />
     </div>
   )
 }

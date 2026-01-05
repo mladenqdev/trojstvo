@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import YouTubePreview from './YouTubePreview'
 import CommentSection from './CommentSection'
 
-export default function PostCard({ post, initialFavorite = null }) {
+export default function PostCard({ post, initialFavorite = null, onUnfavorite = null }) {
   const { user, isAdmin } = useAuth()
   const { addToast } = useToast()
   const [isEditing, setIsEditing] = useState(false)
@@ -60,6 +60,8 @@ export default function PostCard({ post, initialFavorite = null }) {
       if (error) {
         setIsFavorite(true)
         addToast('Greška pri uklanjanju iz omiljenih', 'error')
+      } else {
+        onUnfavorite?.(post.id)
       }
     } else {
       const { error } = await supabase

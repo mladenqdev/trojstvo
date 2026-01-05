@@ -96,7 +96,7 @@ export default function ChatInput({ onSend, onTypingStart, onTypingStop }) {
         <button
           type="button"
           onClick={() => setShowEmoji(!showEmoji)}
-          className="p-2 text-gray-400 hover:text-white transition-colors"
+          className="hidden sm:block p-2 text-gray-400 hover:text-white transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
