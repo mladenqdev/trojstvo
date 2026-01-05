@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import AuthorList from '../components/rankings/AuthorList'
 import AuthorForm from '../components/rankings/AuthorForm'
@@ -8,11 +8,21 @@ export default function RankingsPage() {
   const { isAdmin } = useAuth()
   const [showForm, setShowForm] = useState(false)
   const [editingAuthor, setEditingAuthor] = useState(null)
+  const formRef = useRef(null)
 
   const handleEdit = (author) => {
     setEditingAuthor(author)
     setShowForm(true)
   }
+
+  // Scroll to form when it opens
+  useEffect(() => {
+    if (showForm && formRef.current) {
+      setTimeout(() => {
+        formRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }, 100)
+    }
+  }, [showForm])
 
   const handleFormClose = () => {
     setShowForm(false)
@@ -34,10 +44,12 @@ export default function RankingsPage() {
       )}
 
       {showForm && isAdmin && (
-        <AuthorForm
-          author={editingAuthor}
-          onClose={handleFormClose}
-        />
+        <div ref={formRef}>
+          <AuthorForm
+            author={editingAuthor}
+            onClose={handleFormClose}
+          />
+        </div>
       )}
 
       <AuthorList onEdit={isAdmin ? handleEdit : undefined} isAdmin={isAdmin} />
