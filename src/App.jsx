@@ -4,6 +4,7 @@ import Header from './components/layout/Header'
 import Navigation from './components/layout/Navigation'
 import ChatPopup from './components/layout/ChatPopup'
 import HomePage from './pages/HomePage'
+import FavoritesPage from './pages/FavoritesPage'
 import RankingsPage from './pages/RankingsPage'
 import GalleryPage from './pages/GalleryPage'
 import LoginPage from './pages/LoginPage'
@@ -49,6 +50,16 @@ export default function App() {
           <ProtectedRoute>
             <AppLayout>
               <HomePage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/favorites"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <FavoritesPage />
             </AppLayout>
           </ProtectedRoute>
         }

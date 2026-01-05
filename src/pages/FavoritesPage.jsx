@@ -1,0 +1,279 @@
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { supabase } from '../lib/supabase'
+import PostCard from '../components/posts/PostCard'
+
+const POSTS_PER_PAGE = 10
+
+export default function FavoritesPage() {
+  const { user } = useAuth()
+  const [posts, setPosts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('newest')
+  const [isSearching, setIsSearching] = useState(false)
+  const observerRef = useRef(null)
+  const searchTimeoutRef = useRef(null)
+
+  const fetchFavorites = useCallback(async (offset = 0, append = false, search = '') => {
+    if (!user) return
+
+    if (offset === 0) setLoading(true)
+    else setLoadingMore(true)
+
+    // First get favorite post IDs
+    let favQuery = supabase
+      .from('favorites')
+      .select('post_id, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: sortOrder === 'oldest' })
+
+    if (!search.trim()) {
+      favQuery = favQuery.range(offset, offset + POSTS_PER_PAGE - 1)
+    }
+
+    const { data: favoritesData, error: favError } = await favQuery
+
+    if (favError || !favoritesData?.length) {
+      setPosts(append ? posts : [])
+      setHasMore(false)
+      setLoading(false)
+      setLoadingMore(false)
+      setIsSearching(false)
+      return
+    }
+
+    const postIds = favoritesData.map(f => f.post_id)
+
+    // Then fetch posts
+    let postsQuery = supabase
+      .from('posts')
+      .select(`
+        *,
+        user:users(name, avatar_url),
+        comments:comments(count)
+      `)
+      .in('id', postIds)
+
+    if (search.trim()) {
+      postsQuery = postsQuery.or(`youtube_title.ilike.%${search}%,content.ilike.%${search}%`)
+    }
+
+    const { data: postsData, error: postsError } = await postsQuery
+
+    if (postsError) {
+      setLoading(false)
+      setLoadingMore(false)
+      setIsSearching(false)
+      return
+    }
+
+    // Sort posts to match favorites order
+    const postsMap = new Map(postsData?.map(p => [p.id, p]) || [])
+    const orderedPosts = postIds
+      .map(id => postsMap.get(id))
+      .filter(Boolean)
+
+    if (append) {
+      setPosts(prev => [...prev, ...orderedPosts])
+    } else {
+      setPosts(orderedPosts)
+    }
+
+    setHasMore(!search.trim() && (favoritesData || []).length === POSTS_PER_PAGE)
+    setLoading(false)
+    setLoadingMore(false)
+    setIsSearching(false)
+  }, [user, sortOrder])
+
+  // Fetch when sort order changes
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setPosts([])
+      setHasMore(true)
+      fetchFavorites(0, false, '')
+    }
+  }, [sortOrder, fetchFavorites, searchQuery])
+
+  // Debounced search
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+
+    if (searchQuery.trim()) {
+      setIsSearching(true)
+      searchTimeoutRef.current = setTimeout(() => {
+        fetchFavorites(0, false, searchQuery)
+      }, 300)
+    } else {
+      setPosts([])
+      setHasMore(true)
+      fetchFavorites(0, false, '')
+    }
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+    }
+  }, [searchQuery, fetchFavorites])
+
+  // Subscribe to favorites changes
+  useEffect(() => {
+    if (!user) return
+
+    const channel = supabase
+      .channel('favorites')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'favorites',
+          filter: `user_id=eq.${user.id}`
+        },
+        () => {
+          // Refetch when favorites change
+          fetchFavorites(0, false, searchQuery)
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [user, fetchFavorites, searchQuery])
+
+  // Infinite scroll observer
+  const lastPostRef = useCallback((node) => {
+    if (loading || loadingMore || searchQuery.trim()) return
+
+    if (observerRef.current) observerRef.current.disconnect()
+
+    observerRef.current = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && hasMore) {
+        fetchFavorites(posts.length, true, '')
+      }
+    })
+
+    if (node) observerRef.current.observe(node)
+  }, [loading, loadingMore, hasMore, posts.length, fetchFavorites, searchQuery])
+
+  if (loading || isSearching) {
+    return (
+      <div className="space-y-6">
+        <div className="space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-4">
+          <div className="h-10 bg-dark-card rounded-lg w-32 animate-pulse" />
+          <div className="flex-1 h-10 bg-dark-card rounded-lg animate-pulse" />
+        </div>
+        <div className="space-y-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-dark-card rounded-lg p-4 animate-pulse">
+              <div className="h-4 bg-dark-border rounded w-1/4 mb-3" />
+              <div className="h-32 bg-dark-border rounded mb-3" />
+              <div className="h-4 bg-dark-border rounded w-3/4" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-4">
+        {/* Sort dropdown */}
+        <div className="relative">
+          <select
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+            className="appearance-none pl-3 pr-8 py-2 bg-dark-card border border-dark-border rounded-lg
+                     text-white text-base sm:text-sm focus:border-gray-500 focus:outline-none cursor-pointer"
+          >
+            <option value="newest">Najnovije</option>
+            <option value="oldest">Najstarije</option>
+          </select>
+          <svg
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+
+        {/* Search field */}
+        <div className="flex-1 relative">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+            />
+          </svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Pretraži omiljene..."
+            className="w-full pl-10 pr-4 py-2 bg-dark-card border border-dark-border rounded-lg
+                     text-white text-base placeholder-gray-500 focus:border-gray-500
+                     focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {posts.length === 0 && searchQuery.trim() ? (
+        <div className="bg-dark-card rounded-lg p-8 text-center">
+          <p className="text-gray-400">Nema rezultata za "{searchQuery}"</p>
+        </div>
+      ) : posts.length === 0 ? (
+        <div className="bg-dark-card rounded-lg p-8 text-center">
+          <svg
+            className="w-12 h-12 text-gray-600 mx-auto mb-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+            />
+          </svg>
+          <p className="text-gray-400">Nemaš omiljenih objava.</p>
+          <p className="text-gray-500 text-sm mt-1">
+            Klikni na srce pored objave da je sačuvaš ovde.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {posts.map((post, index) => (
+            <div
+              key={post.id}
+              ref={index === posts.length - 1 ? lastPostRef : null}
+            >
+              <PostCard post={post} initialFavorite={true} />
+            </div>
+          ))}
+          {loadingMore && (
+            <div className="flex justify-center py-4">
+              <div className="animate-pulse text-gray-400">Učitavanje...</div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

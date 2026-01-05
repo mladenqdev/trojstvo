@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import YouTubePreview from './YouTubePreview'
 import CommentSection from './CommentSection'
 
-export default function PostCard({ post }) {
+export default function PostCard({ post, initialFavorite = null }) {
   const { user, isAdmin } = useAuth()
   const { addToast } = useToast()
   const [isEditing, setIsEditing] = useState(false)
@@ -17,8 +17,61 @@ export default function PostCard({ post }) {
   const [showComments, setShowComments] = useState(false)
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
+  const [isFavorite, setIsFavorite] = useState(initialFavorite !== null ? initialFavorite : false)
+  const [favoriteLoading, setFavoriteLoading] = useState(initialFavorite === null)
 
   const isOwner = user?.id === post.user_id
+
+  // Fetch favorite status if not provided
+  useEffect(() => {
+    if (initialFavorite !== null || !user) {
+      setFavoriteLoading(false)
+      return
+    }
+
+    const checkFavorite = async () => {
+      const { data } = await supabase
+        .from('favorites')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('post_id', post.id)
+        .single()
+
+      setIsFavorite(!!data)
+      setFavoriteLoading(false)
+    }
+
+    checkFavorite()
+  }, [user, post.id, initialFavorite])
+
+  const toggleFavorite = async () => {
+    if (!user || favoriteLoading) return
+
+    const wasFavorite = isFavorite
+    setIsFavorite(!isFavorite)
+
+    if (wasFavorite) {
+      const { error } = await supabase
+        .from('favorites')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('post_id', post.id)
+
+      if (error) {
+        setIsFavorite(true)
+        addToast('Greška pri uklanjanju iz omiljenih', 'error')
+      }
+    } else {
+      const { error } = await supabase
+        .from('favorites')
+        .insert({ user_id: user.id, post_id: post.id })
+
+      if (error) {
+        setIsFavorite(false)
+        addToast('Greška pri dodavanju u omiljene', 'error')
+      }
+    }
+  }
 
   const handleSave = async () => {
     const { error } = await supabase
@@ -194,8 +247,8 @@ export default function PostCard({ post }) {
         </div>
       )}
 
-      {/* Comments toggle */}
-      <div className="px-4 py-3 border-t border-dark-border">
+      {/* Footer: Comments toggle + Favorite */}
+      <div className="px-4 py-3 border-t border-dark-border flex items-center justify-between">
         <button
           onClick={() => setShowComments(!showComments)}
           className="text-sm text-gray-400 hover:text-white flex items-center gap-2"
@@ -205,6 +258,31 @@ export default function PostCard({ post }) {
               d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
           </svg>
           {post.comments?.[0]?.count || 0} komentara
+        </button>
+
+        <button
+          onClick={toggleFavorite}
+          disabled={favoriteLoading}
+          className={`p-1 transition-colors ${
+            isFavorite
+              ? 'text-red-500 hover:text-red-400'
+              : 'text-gray-400 hover:text-white'
+          }`}
+          title={isFavorite ? 'Ukloni iz omiljenih' : 'Dodaj u omiljene'}
+        >
+          <svg
+            className="w-5 h-5"
+            fill={isFavorite ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+            />
+          </svg>
         </button>
       </div>
 
