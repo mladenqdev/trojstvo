@@ -93,11 +93,13 @@ export default function CommentSection({ postId }) {
 
   return (
     <div className="border-t border-dark-border">
-      <div className="px-4 py-3 space-y-3">
-        {comments.map((comment) => (
-          <Comment key={comment.id} comment={comment} postId={postId} />
-        ))}
-      </div>
+      {comments.length > 0 && (
+        <div className="px-4 py-3 space-y-3">
+          {comments.map((comment) => (
+            <Comment key={comment.id} comment={comment} postId={postId} />
+          ))}
+        </div>
+      )}
       <CommentForm postId={postId} />
     </div>
   )

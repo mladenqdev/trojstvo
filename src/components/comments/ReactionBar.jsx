@@ -3,8 +3,6 @@ import EmojiPicker from 'emoji-picker-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 
-const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥', '👏']
-
 export default function ReactionBar({ comment }) {
   const { user } = useAuth()
   const [showPicker, setShowPicker] = useState(false)
@@ -115,60 +113,58 @@ export default function ReactionBar({ comment }) {
     setShowPicker(false)
   }
 
+  const hasReactions = Object.keys(groupedReactions).length > 0
+
   return (
-    <div className="relative flex items-center gap-1 mt-2">
-      {/* Existing reactions */}
-      {Object.entries(groupedReactions).map(([emoji, userIds]) => (
+    <>
+      {/* Add reaction button - inline with comment text */}
+      <span className="relative inline-block align-middle ml-1">
         <button
-          key={emoji}
-          onClick={() => toggleReaction(emoji)}
-          className={`px-2 py-0.5 rounded-full text-xs flex items-center gap-1 transition-colors
-                    ${userIds.includes(user.id)
-                      ? 'bg-gray-600 text-white'
-                      : 'bg-dark-border text-gray-400 hover:bg-dark-hover'
-                    }`}
+          onClick={() => setShowPicker(!showPicker)}
+          className="p-0.5 text-gray-500 hover:text-gray-300 transition-colors align-middle"
+          title="Dodaj reakciju"
         >
-          <span>{emoji}</span>
-          <span>{userIds.length}</span>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
         </button>
-      ))}
 
-      {/* Quick reactions */}
-      <div className="flex items-center gap-0.5 ml-1">
-        {QUICK_REACTIONS.filter(e => !groupedReactions[e]).slice(0, 3).map((emoji) => (
-          <button
-            key={emoji}
-            onClick={() => toggleReaction(emoji)}
-            className="p-1 text-gray-500 hover:text-gray-300 transition-colors opacity-0
-                     group-hover:opacity-100"
+        {/* Emoji picker - positioned above button */}
+        {showPicker && (
+          <div
+            ref={emojiPickerRef}
+            className="fixed left-2 right-2 bottom-20 sm:absolute sm:left-0 sm:right-auto sm:bottom-full sm:mb-1 z-50"
           >
-            {emoji}
-          </button>
-        ))}
-      </div>
+            <EmojiPicker
+              onEmojiClick={handleEmojiClick}
+              theme="dark"
+              width="100%"
+              height={300}
+            />
+          </div>
+        )}
+      </span>
 
-      {/* Add reaction button */}
-      <button
-        onClick={() => setShowPicker(!showPicker)}
-        className="p-1 text-gray-500 hover:text-gray-300 transition-colors opacity-0
-                 group-hover:opacity-100"
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-      </button>
-
-      {showPicker && (
-        <div ref={emojiPickerRef} className="absolute bottom-full left-0 mb-2 z-10">
-          <EmojiPicker
-            onEmojiClick={handleEmojiClick}
-            theme="dark"
-            width={300}
-            height={350}
-          />
+      {/* Existing reactions - only show if there are any */}
+      {hasReactions && (
+        <div className="flex items-center gap-1 mt-1">
+          {Object.entries(groupedReactions).map(([emoji, userIds]) => (
+            <button
+              key={emoji}
+              onClick={() => toggleReaction(emoji)}
+              className={`px-2 py-0.5 rounded-full text-xs flex items-center gap-1 transition-colors
+                        ${userIds.includes(user.id)
+                          ? 'bg-gray-600 text-white'
+                          : 'bg-dark-border text-gray-400 hover:bg-dark-hover'
+                        }`}
+            >
+              <span>{emoji}</span>
+              <span>{userIds.length}</span>
+            </button>
+          ))}
         </div>
       )}
-    </div>
+    </>
   )
 }

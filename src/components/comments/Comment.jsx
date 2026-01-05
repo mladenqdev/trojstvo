@@ -104,12 +104,13 @@ export default function Comment({ comment, postId }) {
               </button>
             </div>
           ) : (
-            <p className="text-gray-300 text-sm whitespace-pre-wrap break-words">
-              {renderContent(comment.content)}
-            </p>
+            <div>
+              <span className="text-gray-300 text-sm whitespace-pre-wrap break-words">
+                {renderContent(comment.content)}
+              </span>
+              <ReactionBar comment={comment} />
+            </div>
           )}
-
-          <ReactionBar comment={comment} />
         </div>
       </div>
     </div>
