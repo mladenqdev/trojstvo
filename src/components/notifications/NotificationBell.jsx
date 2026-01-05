@@ -73,8 +73,8 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 bg-dark-card border border-dark-border
-                      rounded-lg shadow-xl overflow-hidden z-50">
+        <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 sm:w-80
+                      bg-dark-card border border-dark-border rounded-lg shadow-xl overflow-hidden z-50">
           <div className="flex items-center justify-between px-4 py-3 border-b border-dark-border">
             <span className="font-semibold text-white">Notifikacije</span>
             {unreadCount > 0 && (
