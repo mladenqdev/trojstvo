@@ -64,7 +64,7 @@ export default function Comment({ comment, postId }) {
               })}
             </span>
             {(isOwner || isAdmin) && (
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+              <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex gap-2">
                 <button
                   onClick={() => setIsEditing(true)}
                   className="text-xs text-gray-400 hover:text-white"
@@ -88,7 +88,7 @@ export default function Comment({ comment, postId }) {
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 className="flex-1 px-3 py-1 bg-dark-bg border border-dark-border rounded
-                         text-white text-sm focus:border-gray-500 focus:outline-none"
+                         text-white text-base focus:border-gray-500 focus:outline-none"
               />
               <button
                 onClick={handleSave}

@@ -83,7 +83,7 @@ export default function AuthorForm({ author, onClose }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                       text-white focus:border-gray-500 focus:outline-none"
+                       text-white text-base focus:border-gray-500 focus:outline-none"
               disabled={loading}
             />
           </div>
@@ -98,7 +98,7 @@ export default function AuthorForm({ author, onClose }) {
               value={rank}
               onChange={(e) => setRank(e.target.value)}
               className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                       text-white focus:border-gray-500 focus:outline-none"
+                       text-white text-base focus:border-gray-500 focus:outline-none"
               disabled={loading}
             />
           </div>
@@ -113,7 +113,7 @@ export default function AuthorForm({ author, onClose }) {
             onChange={(e) => setBio(e.target.value)}
             rows={3}
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white focus:border-gray-500 focus:outline-none resize-none"
+                     text-white text-base focus:border-gray-500 focus:outline-none resize-none"
             disabled={loading}
           />
         </div>
@@ -128,7 +128,7 @@ export default function AuthorForm({ author, onClose }) {
             onChange={(e) => setPlaylistUrl(e.target.value)}
             placeholder="https://youtube.com/playlist?list=..."
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white placeholder-gray-500 focus:border-gray-500
+                     text-white text-base placeholder-gray-500 focus:border-gray-500
                      focus:outline-none"
             disabled={loading}
           />

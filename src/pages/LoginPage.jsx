@@ -66,7 +66,7 @@ export default function LoginPage() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Unesi ime..."
                 className="w-full px-4 py-3 bg-dark-bg border border-dark-border rounded-lg
-                         text-white placeholder-gray-500 focus:border-gray-500
+                         text-white text-base placeholder-gray-500 focus:border-gray-500
                          focus:ring-1 focus:ring-gray-500 transition-colors"
                 disabled={loading}
               />

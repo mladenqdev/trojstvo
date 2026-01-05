@@ -124,7 +124,7 @@ export default function PostCard({ post }) {
               onChange={(e) => setEditYoutubeUrl(e.target.value)}
               placeholder="https://youtube.com/watch?v=..."
               className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
-                       text-white focus:border-gray-500 focus:outline-none"
+                       text-white text-base focus:border-gray-500 focus:outline-none"
             />
           </div>
           {editYoutubeUrl && (
@@ -136,7 +136,7 @@ export default function PostCard({ post }) {
                 onChange={(e) => setEditTitle(e.target.value)}
                 placeholder="Naslov videa..."
                 className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
-                         text-white focus:border-gray-500 focus:outline-none"
+                         text-white text-base focus:border-gray-500 focus:outline-none"
               />
             </div>
           )}
@@ -148,7 +148,7 @@ export default function PostCard({ post }) {
               placeholder="Tekst objave..."
               rows={3}
               className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
-                       text-white focus:border-gray-500 focus:outline-none resize-none"
+                       text-white text-base focus:border-gray-500 focus:outline-none resize-none"
             />
           </div>
           <div className="flex gap-2">

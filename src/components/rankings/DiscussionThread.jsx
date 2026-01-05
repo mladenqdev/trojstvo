@@ -137,7 +137,7 @@ export default function DiscussionThread() {
               onChange={(e) => setContent(e.target.value)}
               placeholder="Napiši predlog ili komentar..."
               className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
-                       text-white text-sm placeholder-gray-500 focus:border-gray-500
+                       text-white text-base placeholder-gray-500 focus:border-gray-500
                        focus:outline-none"
             />
             <button

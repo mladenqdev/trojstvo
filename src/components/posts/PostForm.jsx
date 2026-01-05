@@ -103,7 +103,7 @@ export default function PostForm({ onSuccess }) {
             onBlur={handleYoutubeBlur}
             placeholder="https://youtube.com/watch?v=..."
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white placeholder-gray-500 focus:border-gray-500
+                     text-white text-base placeholder-gray-500 focus:border-gray-500
                      focus:outline-none"
             disabled={loading}
           />
@@ -120,7 +120,7 @@ export default function PostForm({ onSuccess }) {
                 value={youtubeTitle}
                 onChange={(e) => setYoutubeTitle(e.target.value)}
                 className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                         text-white focus:border-gray-500 focus:outline-none"
+                         text-white text-base focus:border-gray-500 focus:outline-none"
                 disabled={loading}
               />
             </div>
@@ -137,7 +137,7 @@ export default function PostForm({ onSuccess }) {
             placeholder="Napiši nešto..."
             rows={3}
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
-                     text-white placeholder-gray-500 focus:border-gray-500
+                     text-white text-base placeholder-gray-500 focus:border-gray-500
                      focus:outline-none resize-none"
             disabled={loading}
           />
