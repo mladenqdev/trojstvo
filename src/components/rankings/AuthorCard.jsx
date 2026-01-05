@@ -1,14 +1,27 @@
-import { useState } from 'react'
+import { useState } from "react";
 
-export default function AuthorCard({ author, showRank, onEdit, isDraggable, onDragStart, onDragOver, onDrop, isDragOver }) {
-  const [isOpen, setIsOpen] = useState(false)
+export default function AuthorCard({
+  author,
+  showRank,
+  onEdit,
+  isDraggable,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  isDragOver,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
 
-  const songs = author.songs || []
+  const songs = author.songs || [];
 
   return (
     <div
       className={`bg-dark-card rounded-lg border overflow-hidden transition-colors
-                ${isDragOver ? 'border-white bg-dark-hover' : 'border-dark-border'}`}
+                ${
+                  isDragOver
+                    ? "border-white bg-dark-hover"
+                    : "border-dark-border"
+                }`}
       draggable={isDraggable}
       onDragStart={(e) => onDragStart?.(e, author)}
       onDragOver={(e) => onDragOver?.(e, author)}
@@ -22,15 +35,26 @@ export default function AuthorCard({ author, showRank, onEdit, isDraggable, onDr
         <div className="flex items-center gap-3">
           {isDraggable && (
             <span className="cursor-grab text-gray-500 hover:text-gray-300">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M4 8h16M4 16h16" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 8h16M4 16h16"
+                />
               </svg>
             </span>
           )}
           {showRank && (
-            <span className="w-8 h-8 flex items-center justify-center bg-gray-700
-                          text-white font-bold rounded-full text-sm">
+            <span
+              className="w-8 h-8 flex items-center justify-center bg-gray-700
+                          text-white font-bold rounded-full text-sm"
+            >
               {author.rank}
             </span>
           )}
@@ -42,87 +66,185 @@ export default function AuthorCard({ author, showRank, onEdit, isDraggable, onDr
           {onEdit && (
             <button
               onClick={(e) => {
-                e.stopPropagation()
-                onEdit(author)
+                e.stopPropagation();
+                onEdit(author);
               }}
               className="p-1 text-gray-400 hover:text-white"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                />
               </svg>
             </button>
           )}
           <svg
-            className={`w-5 h-5 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={`w-5 h-5 text-gray-400 transition-transform ${
+              isOpen ? "rotate-180" : ""
+            }`}
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M19 9l-7 7-7-7"
+            />
           </svg>
         </div>
       </button>
 
       {isOpen && (
-        <div className="border-t border-dark-border bg-dark-bg/50">
-          {/* Top section: Image + Biography */}
-          <div className="p-4 flex gap-4">
-            {/* Author image */}
+        <div className="border-t border-dark-border bg-dark-bg/50 p-4">
+          {/* Mobile: text wraps around image using float */}
+          {/* Desktop: image + bio side by side, songs below full width */}
+
+          {/* Mobile layout with float */}
+          <div className="sm:hidden">
             {author.image_url ? (
               <img
                 src={author.image_url}
                 alt={author.name}
-                className="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded-lg flex-shrink-0"
+                className="w-28 h-28 object-cover rounded-lg float-left mr-3 mb-2"
               />
             ) : (
-              <div className="w-28 h-28 sm:w-32 sm:h-32 bg-dark-border rounded-lg flex-shrink-0
-                            flex items-center justify-center">
-                <svg className="w-12 h-12 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              <div
+                className="w-28 h-28 bg-dark-border rounded-lg float-left mr-3 mb-2
+                            flex items-center justify-center"
+              >
+                <svg
+                  className="w-10 h-10 text-gray-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
                 </svg>
               </div>
             )}
-
-            {/* Biography */}
-            <div className="flex-1 min-w-0">
-              {author.bio ? (
-                <p className="text-gray-300 text-sm whitespace-pre-wrap">{author.bio}</p>
-              ) : (
-                <p className="text-gray-500 text-sm italic">Nema biografije.</p>
-              )}
-            </div>
+            {author.bio ? (
+              <p className="text-gray-300 text-sm whitespace-pre-wrap">
+                {author.bio}
+              </p>
+            ) : (
+              <p className="text-gray-500 text-sm italic">Nema biografije.</p>
+            )}
+            <div className="clear-both" />
+            {songs.length > 0 && (
+              <div className="mt-4">
+                <h4 className="text-sm font-medium text-gray-400 mb-2">
+                  Obavezna lektira:
+                </h4>
+                <ul className="space-y-1">
+                  {songs.map((song, index) => (
+                    <li key={index} className="flex items-center gap-2 text-sm">
+                      <span className="text-gray-500">-</span>
+                      {song.url ? (
+                        <a
+                          href={song.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-white hover:text-gray-300 hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {song.name}
+                        </a>
+                      ) : (
+                        <span className="text-gray-300">{song.name}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
-          {/* Bottom section: Best songs */}
-          {songs.length > 0 && (
-            <div className="px-4 pb-4">
-              <h4 className="text-sm font-medium text-gray-400 mb-2">Najbolje pesme:</h4>
-              <ul className="space-y-1">
-                {songs.map((song, index) => (
-                  <li key={index} className="flex items-center gap-2 text-sm">
-                    <span className="text-gray-500">-</span>
-                    {song.url ? (
-                      <a
-                        href={song.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-white hover:text-gray-300 hover:underline"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {song.name}
-                      </a>
-                    ) : (
-                      <span className="text-gray-300">{song.name}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+          {/* Desktop layout */}
+          <div className="hidden sm:block">
+            <div className="flex gap-4">
+              {author.image_url ? (
+                <img
+                  src={author.image_url}
+                  alt={author.name}
+                  className="w-32 h-32 object-cover rounded-lg flex-shrink-0"
+                />
+              ) : (
+                <div
+                  className="w-32 h-32 bg-dark-border rounded-lg flex-shrink-0
+                              flex items-center justify-center"
+                >
+                  <svg
+                    className="w-12 h-12 text-gray-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                    />
+                  </svg>
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                {author.bio ? (
+                  <p className="text-gray-300 text-sm whitespace-pre-wrap">
+                    {author.bio}
+                  </p>
+                ) : (
+                  <p className="text-gray-500 text-sm italic">
+                    Nema biografije.
+                  </p>
+                )}
+              </div>
             </div>
-          )}
+            {songs.length > 0 && (
+              <div className="mt-4">
+                <h4 className="text-sm font-medium text-gray-400 mb-2">
+                  Obavezna lektira:
+                </h4>
+                <ul className="space-y-1">
+                  {songs.map((song, index) => (
+                    <li key={index} className="flex items-center gap-2 text-sm">
+                      <span className="text-gray-500">-</span>
+                      {song.url ? (
+                        <a
+                          href={song.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-white hover:text-gray-300 hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {song.name}
+                        </a>
+                      ) : (
+                        <span className="text-gray-300">{song.name}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
-  )
+  );
 }

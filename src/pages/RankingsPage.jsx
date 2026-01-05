@@ -21,9 +21,8 @@ export default function RankingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Večna Lista</h1>
-        {isAdmin && (
+      {isAdmin && (
+        <div className="flex justify-end">
           <button
             onClick={() => setShowForm(!showForm)}
             className="px-4 py-2 bg-white hover:bg-gray-200
@@ -31,8 +30,8 @@ export default function RankingsPage() {
           >
             {showForm ? 'Otkaži' : '+ Dodaj autora'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {showForm && isAdmin && (
         <AuthorForm

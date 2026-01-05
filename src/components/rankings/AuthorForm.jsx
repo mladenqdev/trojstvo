@@ -1,94 +1,110 @@
-import { useState, useEffect, useRef } from 'react'
-import { supabase } from '../../lib/supabase'
+import { useState, useEffect, useRef } from "react";
+import { supabase } from "../../lib/supabase";
 
 export default function AuthorForm({ author, onClose }) {
-  const [name, setName] = useState(author?.name || '')
-  const [rank, setRank] = useState(author?.rank || 1)
-  const [bio, setBio] = useState(author?.bio || '')
-  const [imageUrl, setImageUrl] = useState(author?.image_url || '')
-  const [songs, setSongs] = useState(author?.songs || [])
-  const [loading, setLoading] = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState('')
-  const fileInputRef = useRef(null)
+  const [name, setName] = useState(author?.name || "");
+  const [rank, setRank] = useState(author?.rank || 1);
+  const [bio, setBio] = useState(author?.bio || "");
+  const [imageUrl, setImageUrl] = useState(author?.image_url || "");
+  const [songs, setSongs] = useState(author?.songs || []);
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const fileInputRef = useRef(null);
 
   // New song form
-  const [newSongName, setNewSongName] = useState('')
-  const [newSongUrl, setNewSongUrl] = useState('')
+  const [newSongName, setNewSongName] = useState("");
+  const [newSongUrl, setNewSongUrl] = useState("");
 
   useEffect(() => {
     if (author) {
-      setName(author.name)
-      setRank(author.rank)
-      setBio(author.bio || '')
-      setImageUrl(author.image_url || '')
-      setSongs(author.songs || [])
+      setName(author.name);
+      setRank(author.rank);
+      setBio(author.bio || "");
+      setImageUrl(author.image_url || "");
+      setSongs(author.songs || []);
     }
-  }, [author])
+  }, [author]);
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    setUploading(true)
-    setError('')
+    setUploading(true);
+    setError("");
 
-    const fileExt = file.name.split('.').pop()
-    const fileName = `author-${Date.now()}.${fileExt}`
-    const filePath = `authors/${fileName}`
+    const fileExt = file.name.split(".").pop();
+    const fileName = `author-${Date.now()}.${fileExt}`;
+    const filePath = `authors/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
-      .from('photos')
-      .upload(filePath, file)
+      .from("photos")
+      .upload(filePath, file);
 
     if (uploadError) {
-      setError('Greška pri uploadu slike')
-      console.error(uploadError)
-      setUploading(false)
-      return
+      setError("Greška pri uploadu slike");
+      console.error(uploadError);
+      setUploading(false);
+      return;
     }
 
-    const { data: { publicUrl } } = supabase.storage
-      .from('photos')
-      .getPublicUrl(filePath)
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("photos").getPublicUrl(filePath);
 
-    setImageUrl(publicUrl)
-    setUploading(false)
-  }
+    setImageUrl(publicUrl);
+    setUploading(false);
+  };
+
+  const handleRemoveImage = async () => {
+    if (!imageUrl) return;
+
+    // Extract file path from URL
+    const urlParts = imageUrl.split("/photos/");
+    if (urlParts.length > 1) {
+      const filePath = urlParts[1];
+      await supabase.storage.from("photos").remove([filePath]);
+    }
+
+    setImageUrl("");
+  };
 
   const handleAddSong = (e) => {
-    if (e) e.preventDefault()
-    if (!newSongName.trim()) return
+    if (e) e.preventDefault();
+    if (!newSongName.trim()) return;
 
-    setSongs([...songs, {
-      name: newSongName.trim(),
-      url: newSongUrl.trim() || null
-    }])
-    setNewSongName('')
-    setNewSongUrl('')
-  }
+    setSongs([
+      ...songs,
+      {
+        name: newSongName.trim(),
+        url: newSongUrl.trim() || null,
+      },
+    ]);
+    setNewSongName("");
+    setNewSongUrl("");
+  };
 
   const handleSongKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      handleAddSong()
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddSong();
     }
-  }
+  };
 
   const handleRemoveSong = (index) => {
-    setSongs(songs.filter((_, i) => i !== index))
-  }
+    setSongs(songs.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
+    e.preventDefault();
+    setError("");
 
     if (!name.trim()) {
-      setError('Ime je obavezno')
-      return
+      setError("Ime je obavezno");
+      return;
     }
 
-    setLoading(true)
+    setLoading(true);
 
     const data = {
       name: name.trim(),
@@ -96,42 +112,43 @@ export default function AuthorForm({ author, onClose }) {
       bio: bio.trim() || null,
       image_url: imageUrl || null,
       songs: songs,
-    }
+    };
 
-    let result
+    let result;
     if (author) {
-      result = await supabase
-        .from('authors')
-        .update(data)
-        .eq('id', author.id)
+      result = await supabase.from("authors").update(data).eq("id", author.id);
     } else {
-      result = await supabase.from('authors').insert(data)
+      result = await supabase.from("authors").insert(data);
     }
 
     if (result.error) {
-      setError('Greška pri čuvanju')
-      console.error(result.error)
+      setError("Greška pri čuvanju");
+      console.error(result.error);
     } else {
-      onClose()
+      onClose();
     }
 
-    setLoading(false)
-  }
+    setLoading(false);
+  };
 
   const handleDelete = async () => {
-    if (!author) return
-    if (!confirm('Da li si siguran/na da želiš da obrišeš ovog autora?')) return
+    if (!author) return;
+    if (!confirm("Da li si siguran/na da želiš da obrišeš ovog autora?"))
+      return;
 
-    setLoading(true)
-    await supabase.from('authors').delete().eq('id', author.id)
-    setLoading(false)
-    onClose()
-  }
+    setLoading(true);
+    await supabase.from("authors").delete().eq("id", author.id);
+    setLoading(false);
+    onClose();
+  };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-dark-card rounded-lg border border-dark-border p-4">
+    <form
+      onSubmit={handleSubmit}
+      className="bg-dark-card rounded-lg border border-dark-border p-4"
+    >
       <h3 className="font-semibold text-white mb-4">
-        {author ? 'Uredi autora' : 'Dodaj autora'}
+        {author ? "Uredi autora" : "Dodaj autora"}
       </h3>
 
       <div className="space-y-4">
@@ -150,7 +167,7 @@ export default function AuthorForm({ author, onClose }) {
                 />
                 <button
                   type="button"
-                  onClick={() => setImageUrl('')}
+                  onClick={handleRemoveImage}
                   className="absolute -top-2 -right-2 w-6 h-6 bg-accent-danger rounded-full
                            flex items-center justify-center text-white text-xs"
                 >
@@ -166,9 +183,18 @@ export default function AuthorForm({ author, onClose }) {
                 {uploading ? (
                   <span className="text-gray-500 text-xs">...</span>
                 ) : (
-                  <svg className="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M12 4v16m8-8H4" />
+                  <svg
+                    className="w-8 h-8 text-gray-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 4v16m8-8H4"
+                    />
                   </svg>
                 )}
               </div>
@@ -232,15 +258,20 @@ export default function AuthorForm({ author, onClose }) {
         {/* Songs section */}
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            Najbolje pesme
+            Obavezna lektira
           </label>
 
           {/* Existing songs */}
           {songs.length > 0 && (
             <div className="space-y-2 mb-3">
               {songs.map((song, index) => (
-                <div key={index} className="flex items-center gap-2 bg-dark-bg rounded-lg p-2">
-                  <span className="flex-1 text-sm text-white truncate">{song.name}</span>
+                <div
+                  key={index}
+                  className="flex items-center gap-2 bg-dark-bg rounded-lg p-2"
+                >
+                  <span className="flex-1 text-sm text-white truncate">
+                    {song.name}
+                  </span>
                   {song.url && (
                     <a
                       href={song.url}
@@ -256,8 +287,18 @@ export default function AuthorForm({ author, onClose }) {
                     onClick={() => handleRemoveSong(index)}
                     className="text-gray-400 hover:text-accent-danger"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
                     </svg>
                   </button>
                 </div>
@@ -300,9 +341,7 @@ export default function AuthorForm({ author, onClose }) {
           </p>
         </div>
 
-        {error && (
-          <p className="text-accent-danger text-sm">{error}</p>
-        )}
+        {error && <p className="text-accent-danger text-sm">{error}</p>}
 
         <div className="flex gap-2">
           <button
@@ -312,7 +351,7 @@ export default function AuthorForm({ author, onClose }) {
                      text-black font-medium rounded-lg transition-colors
                      disabled:opacity-50"
           >
-            {loading ? 'Čuvam...' : 'Sačuvaj'}
+            {loading ? "Čuvam..." : "Sačuvaj"}
           </button>
 
           {author && (
@@ -338,5 +377,5 @@ export default function AuthorForm({ author, onClose }) {
         </div>
       </div>
     </form>
-  )
+  );
 }
