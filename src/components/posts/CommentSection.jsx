@@ -3,9 +3,16 @@ import { supabase } from '../../lib/supabase'
 import Comment from '../comments/Comment'
 import CommentForm from '../comments/CommentForm'
 
-export default function CommentSection({ postId }) {
+export default function CommentSection({ postId, onCommentCountChange }) {
   const [comments, setComments] = useState([])
   const [loading, setLoading] = useState(true)
+
+  // Notify parent of comment count changes
+  useEffect(() => {
+    if (!loading) {
+      onCommentCountChange?.(comments.length)
+    }
+  }, [comments.length, loading, onCommentCountChange])
 
   useEffect(() => {
     const fetchComments = async () => {

@@ -18,6 +18,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
   const [isFavorite, setIsFavorite] = useState(initialFavorite ?? false)
+  const [commentCount, setCommentCount] = useState(post.comments?.[0]?.count || 0)
 
   const isOwner = user?.id === post.user_id
 
@@ -27,6 +28,32 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
       setIsFavorite(initialFavorite)
     }
   }, [initialFavorite])
+
+  // Subscribe to comment INSERT events (for real-time updates from other devices when comments are closed)
+  useEffect(() => {
+    const channel = supabase
+      .channel(`post-comments-${post.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'comments',
+          filter: `post_id=eq.${post.id}`
+        },
+        () => {
+          // Only increment if comments section is not handling it
+          if (!showComments) {
+            setCommentCount(prev => prev + 1)
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [post.id, showComments])
 
   const toggleFavorite = async () => {
     if (!user) return
@@ -243,7 +270,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
           </svg>
-          {post.comments?.[0]?.count || 0} komentara
+          {commentCount} {commentCount === 1 ? 'komentar' : 'komentara'}
         </button>
 
         <button
@@ -273,7 +300,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
       {/* Comments section */}
       {showComments && (
-        <CommentSection postId={post.id} />
+        <CommentSection postId={post.id} onCommentCountChange={setCommentCount} />
       )}
     </article>
   )
