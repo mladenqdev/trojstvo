@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import EmojiPicker from 'emoji-picker-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
 
 export default function ReactionBar({ comment }) {
   const { user } = useAuth()
@@ -12,41 +13,27 @@ export default function ReactionBar({ comment }) {
   const emojiPickerRef = useRef(null)
 
   // Subscribe to real-time reaction updates
-  useEffect(() => {
-    const channel = supabase
-      .channel(`reactions-${comment.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'reactions',
-        },
-        (payload) => {
-          // For DELETE, Supabase only sends the id - just try to remove it
-          if (payload.eventType === 'DELETE') {
-            setReactions(prev => prev.filter(r => r.id !== payload.old.id))
-            return
-          }
+  const handleReactionChange = useCallback((payload) => {
+    if (payload.eventType === 'DELETE') {
+      setReactions(prev => prev.filter(r => r.id !== payload.old.id))
+      return
+    }
 
-          // Filter for this comment's reactions (INSERT only)
-          if (payload.new?.comment_id !== comment.id) return
+    // Filter for this comment's reactions
+    if (payload.new?.comment_id !== comment.id) return
 
-          if (payload.eventType === 'INSERT') {
-            setReactions(prev => {
-              // Avoid duplicates
-              if (prev.some(r => r.id === payload.new.id)) return prev
-              return [...prev, payload.new]
-            })
-          }
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
+    if (payload.eventType === 'INSERT') {
+      setReactions(prev => {
+        if (prev.some(r => r.id === payload.new.id)) return prev
+        return [...prev, payload.new]
+      })
     }
   }, [comment.id])
+
+  useSupabaseSubscription(`reactions-${comment.id}`, {
+    table: 'reactions',
+    onChange: handleReactionChange,
+  }, [handleReactionChange])
 
   // Close emoji picker on outside click
   useEffect(() => {
@@ -87,7 +74,16 @@ export default function ReactionBar({ comment }) {
         addToast('Greška pri uklanjanju reakcije', 'error')
       }
     } else {
-      // Add reaction
+      // Add reaction (optimistic update)
+      const tempId = `temp-${Date.now()}`
+      const optimisticReaction = {
+        id: tempId,
+        comment_id: comment.id,
+        user_id: user.id,
+        emoji,
+      }
+      setReactions(prev => [...prev, optimisticReaction])
+
       const { data, error } = await supabase
         .from('reactions')
         .insert({
@@ -99,9 +95,16 @@ export default function ReactionBar({ comment }) {
         .single()
 
       if (error) {
+        // Rollback on error
+        setReactions(prev => prev.filter(r => r.id !== tempId))
         addToast('Greška pri dodavanju reakcije', 'error')
       } else if (data) {
-        setReactions(prev => [...prev, data])
+        // Replace temp with real data (handle race condition with realtime)
+        setReactions(prev => {
+          const filtered = prev.filter(r => r.id !== tempId)
+          if (filtered.some(r => r.id === data.id)) return filtered
+          return [...filtered, data]
+        })
 
         // Create notification if reacting to someone else's comment
         if (comment.user_id !== user.id) {

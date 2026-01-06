@@ -2,10 +2,12 @@ import { useState, useRef, useEffect } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import { ALLOWED_USERS } from "../../lib/users";
 
 export default function CommentForm({ postId }) {
   const { user } = useAuth();
+  const { addToast } = useToast();
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
@@ -50,6 +52,7 @@ export default function CommentForm({ postId }) {
       .single();
 
     if (error) {
+      addToast("Greška pri slanju komentara", "error");
       setLoading(false);
       return;
     }

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { compressImage, createThumbnail, validateMedia, isVideoFile, createVideoThumbnail } from '../../lib/imageCompression'
@@ -13,6 +13,13 @@ export default function PhotoUpload({ onSuccess }) {
   const [error, setError] = useState('')
   const inputRef = useRef(null)
 
+  // Cleanup preview URL on unmount
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview)
+    }
+  }, [preview])
+
   const handleFileSelect = (e) => {
     const selectedFile = e.target.files?.[0]
     if (!selectedFile) return
@@ -22,6 +29,9 @@ export default function PhotoUpload({ onSuccess }) {
       setError(validation.error)
       return
     }
+
+    // Revoke old preview URL if exists
+    if (preview) URL.revokeObjectURL(preview)
 
     setFile(selectedFile)
     setMediaType(validation.mediaType)
@@ -120,6 +130,10 @@ export default function PhotoUpload({ onSuccess }) {
         setError(validation.error)
         return
       }
+
+      // Revoke old preview URL if exists
+      if (preview) URL.revokeObjectURL(preview)
+
       setFile(droppedFile)
       setMediaType(validation.mediaType)
       setError('')
