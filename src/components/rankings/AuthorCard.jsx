@@ -64,12 +64,20 @@ export default function AuthorCard({
 
         <div className="flex items-center gap-2">
           {onEdit && (
-            <button
+            <div
               onClick={(e) => {
                 e.stopPropagation();
                 onEdit(author);
               }}
-              className="p-1 text-gray-400 hover:text-white"
+              className="p-1 text-gray-400 hover:text-white cursor-pointer"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.stopPropagation();
+                  onEdit(author);
+                }
+              }}
             >
               <svg
                 className="w-4 h-4"
@@ -84,7 +92,7 @@ export default function AuthorCard({
                   d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
                 />
               </svg>
-            </button>
+            </div>
           )}
           <svg
             className={`w-5 h-5 text-gray-400 transition-transform ${
