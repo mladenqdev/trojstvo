@@ -1,62 +1,75 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
-  const [name, setName] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const { login, user } = useAuth()
-  const navigate = useNavigate()
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { login, user } = useAuth();
+  const navigate = useNavigate();
 
   // Redirect if already logged in
   if (user) {
-    navigate('/', { replace: true })
-    return null
+    navigate("/", { replace: true });
+    return null;
   }
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
+    e.preventDefault();
+    setError("");
+    setLoading(true);
 
     try {
-      await login(name)
-      navigate('/', { replace: true })
+      await login(name);
+      navigate("/", { replace: true });
     } catch (err) {
-      setError(err.message)
+      setError(err.message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleQuickLogin = async (userName) => {
-    setName(userName)
-    setError('')
-    setLoading(true)
+    setName(userName);
+    setError("");
+    setLoading(true);
 
     try {
-      await login(userName)
-      navigate('/', { replace: true })
+      await login(userName);
+      navigate("/", { replace: true });
     } catch (err) {
-      setError(err.message)
+      setError(err.message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
+    <div className="min-h-screen flex items-center justify-center px-4 relative">
+      {/* Background image with dark overlay */}
+      <div
+        className="absolute inset-0 bg-cover bg-no-repeat"
+        style={{
+          backgroundImage: "url(/jv.jpg)",
+          backgroundPosition: "center 20%",
+        }}
+      />
+      <div className="absolute inset-0 bg-black/70" />
+
+      {/* Content */}
+      <div className="w-full max-w-sm relative z-10">
+        <div className="text-center mb-6">
           <h1 className="text-4xl font-bold text-white mb-2">Trojstvo</h1>
-          <p className="text-gray-400">Privatni forum za muziku</p>
         </div>
 
-        <div className="bg-dark-card rounded-lg p-6 border border-dark-border">
+        <div className="bg-dark-card/80 backdrop-blur-sm rounded-lg p-6 border border-dark-border/50">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-300 mb-2"
+              >
                 Tvoje ime
               </label>
               <input
@@ -72,9 +85,7 @@ export default function LoginPage() {
               />
             </div>
 
-            {error && (
-              <p className="text-accent-danger text-sm">{error}</p>
-            )}
+            {error && <p className="text-accent-danger text-sm">{error}</p>}
 
             <button
               type="submit"
@@ -83,14 +94,16 @@ export default function LoginPage() {
                        text-black font-medium rounded-lg transition-colors
                        disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Prijava...' : 'Prijavi se'}
+              {loading ? "Prijava..." : "Prijavi se"}
             </button>
           </form>
 
           <div className="mt-6">
-            <p className="text-center text-gray-500 text-sm mb-3">Ili izaberi:</p>
+            <p className="text-center text-gray-500 text-sm mb-3">
+              Ili izaberi:
+            </p>
             <div className="flex gap-2">
-              {['Mladen', 'Bogdan', 'Dragan'].map((userName) => (
+              {["Mladen", "Bogdan", "Dragan"].map((userName) => (
                 <button
                   key={userName}
                   onClick={() => handleQuickLogin(userName)}
@@ -107,5 +120,5 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }
