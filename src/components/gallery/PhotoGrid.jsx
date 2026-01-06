@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
 import PhotoModal from './PhotoModal'
 
 const PHOTOS_PER_PAGE = 18
 
-export default function PhotoGrid() {
+export default function PhotoGrid({ sortOrder = 'oldest' }) {
   const [photos, setPhotos] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -22,7 +23,7 @@ export default function PhotoGrid() {
         *,
         user:users(name)
       `)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: sortOrder === 'oldest' })
       .range(offset, offset + PHOTOS_PER_PAGE - 1)
 
     if (!error) {
@@ -35,49 +36,41 @@ export default function PhotoGrid() {
     }
     setLoading(false)
     setLoadingMore(false)
-  }, [])
+  }, [sortOrder])
 
+  // Handle realtime photo changes
+  const handlePhotoChange = useCallback(async (payload) => {
+    if (payload.eventType === 'DELETE') {
+      setPhotos(prev => prev.filter(p => p.id !== payload.old.id))
+      return
+    }
+
+    if (payload.eventType === 'INSERT') {
+      const { data } = await supabase
+        .from('photos')
+        .select(`*, user:users(name)`)
+        .eq('id', payload.new.id)
+        .single()
+
+      if (data) {
+        // Prepend for newest, append for oldest
+        if (sortOrder === 'newest') {
+          setPhotos(prev => [data, ...prev])
+        } else {
+          setPhotos(prev => [...prev, data])
+        }
+      }
+    }
+  }, [sortOrder])
+
+  useSupabaseSubscription('photos', {
+    table: 'photos',
+    onChange: handlePhotoChange,
+  }, [handlePhotoChange])
+
+  // Initial fetch
   useEffect(() => {
     fetchPhotos(0, false)
-
-    // Subscribe to changes
-    const channel = supabase
-      .channel('photos')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'photos',
-        },
-        async (payload) => {
-          const { data } = await supabase
-            .from('photos')
-            .select(`*, user:users(name)`)
-            .eq('id', payload.new.id)
-            .single()
-
-          if (data) {
-            setPhotos(prev => [data, ...prev])
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'DELETE',
-          schema: 'public',
-          table: 'photos',
-        },
-        (payload) => {
-          setPhotos(prev => prev.filter(p => p.id !== payload.old.id))
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
   }, [fetchPhotos])
 
   // Infinite scroll observer
