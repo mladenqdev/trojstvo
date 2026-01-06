@@ -14,6 +14,8 @@ export default function ChatPopup() {
   const messagesEndRef = useRef(null)
   const lastReadRef = useRef(null)
   const typingChannelRef = useRef(null)
+  const chatWindowRef = useRef(null)
+  const chatButtonRef = useRef(null)
 
   // Fetch messages
   useEffect(() => {
@@ -138,6 +140,25 @@ export default function ChatPopup() {
     }
   }, [messages, isOpen])
 
+  // Close chat on outside click
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleClickOutside = (e) => {
+      if (
+        chatWindowRef.current && 
+        !chatWindowRef.current.contains(e.target) &&
+        chatButtonRef.current &&
+        !chatButtonRef.current.contains(e.target)
+      ) {
+        setIsOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isOpen])
+
   const handleSend = async (content) => {
     if (!content.trim() || !user) return
 
@@ -172,6 +193,7 @@ export default function ChatPopup() {
     <>
       {/* Chat button */}
       <button
+        ref={chatButtonRef}
         onClick={() => {
           setIsOpen(!isOpen)
           if (!isOpen) setUnreadCount(0)
@@ -201,7 +223,9 @@ export default function ChatPopup() {
 
       {/* Chat window */}
       {isOpen && (
-        <div className="fixed bottom-24 right-6 w-80 sm:w-96 h-[28rem] bg-dark-card
+        <div 
+          ref={chatWindowRef}
+          className="fixed bottom-24 right-6 w-80 sm:w-96 h-[28rem] bg-dark-card
                       border border-dark-border rounded-lg shadow-xl flex flex-col z-50">
           <div className="px-4 py-3 border-b border-dark-border">
             <h3 className="font-semibold text-white">Chat</h3>
