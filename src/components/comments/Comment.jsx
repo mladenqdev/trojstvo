@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
 import ReactionBar from './ReactionBar'
 
 export default function Comment({ comment, postId }) {
   const { user, isAdmin } = useAuth()
+  const { addToast } = useToast()
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
 
@@ -18,14 +20,19 @@ export default function Comment({ comment, postId }) {
       .update({ content: editContent })
       .eq('id', comment.id)
 
-    if (!error) {
+    if (error) {
+      addToast('Greška pri čuvanju komentara', 'error')
+    } else {
       setIsEditing(false)
     }
   }
 
   const handleDelete = async () => {
     if (!confirm('Da li si siguran/na?')) return
-    await supabase.from('comments').delete().eq('id', comment.id)
+    const { error } = await supabase.from('comments').delete().eq('id', comment.id)
+    if (error) {
+      addToast('Greška pri brisanju komentara', 'error')
+    }
   }
 
   // Parse mentions in content

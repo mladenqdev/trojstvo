@@ -191,9 +191,9 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
     }
   }, [searchQuery, fetchPosts])
 
-  // Subscribe to changes
+  // Subscribe to posts and comments changes (consolidated to reduce subscription overhead)
   useEffect(() => {
-    const channel = supabase
+    const postsChannel = supabase
       .channel('posts')
       .on(
         'postgres_changes',
@@ -231,8 +231,50 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
       )
       .subscribe()
 
+    // Single subscription for all comment count updates (instead of per-PostCard)
+    const commentsChannel = supabase
+      .channel('all-comments')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'comments',
+        },
+        (payload) => {
+          const postId = payload.new.post_id
+          setPosts(prev =>
+            prev.map(post =>
+              post.id === postId
+                ? { ...post, comments: [{ count: (post.comments?.[0]?.count || 0) + 1 }] }
+                : post
+            )
+          )
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'comments',
+        },
+        (payload) => {
+          const postId = payload.old.post_id
+          setPosts(prev =>
+            prev.map(post =>
+              post.id === postId
+                ? { ...post, comments: [{ count: Math.max(0, (post.comments?.[0]?.count || 0) - 1) }] }
+                : post
+            )
+          )
+        }
+      )
+      .subscribe()
+
     return () => {
-      supabase.removeChannel(channel)
+      supabase.removeChannel(postsChannel)
+      supabase.removeChannel(commentsChannel)
     }
   }, [sortOrder])
 

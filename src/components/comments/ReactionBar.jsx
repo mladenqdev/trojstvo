@@ -2,9 +2,11 @@ import { useState, useRef, useEffect } from 'react'
 import EmojiPicker from 'emoji-picker-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 
 export default function ReactionBar({ comment }) {
   const { user } = useAuth()
+  const { addToast } = useToast()
   const [showPicker, setShowPicker] = useState(false)
   const [reactions, setReactions] = useState(comment.reactions || [])
   const emojiPickerRef = useRef(null)
@@ -76,9 +78,14 @@ export default function ReactionBar({ comment }) {
     )
 
     if (existingReaction) {
-      // Remove reaction
-      await supabase.from('reactions').delete().eq('id', existingReaction.id)
+      // Remove reaction (optimistic update)
       setReactions(prev => prev.filter(r => r.id !== existingReaction.id))
+      const { error } = await supabase.from('reactions').delete().eq('id', existingReaction.id)
+      if (error) {
+        // Rollback on error
+        setReactions(prev => [...prev, existingReaction])
+        addToast('Greška pri uklanjanju reakcije', 'error')
+      }
     } else {
       // Add reaction
       const { data, error } = await supabase
@@ -91,7 +98,9 @@ export default function ReactionBar({ comment }) {
         .select()
         .single()
 
-      if (!error && data) {
+      if (error) {
+        addToast('Greška pri dodavanju reakcije', 'error')
+      } else if (data) {
         setReactions(prev => [...prev, data])
 
         // Create notification if reacting to someone else's comment

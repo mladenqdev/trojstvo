@@ -4,9 +4,11 @@ import { sr } from 'date-fns/locale'
 import EmojiPicker from 'emoji-picker-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 
 export default function DiscussionThread() {
   const { user, isAdmin } = useAuth()
+  const { addToast } = useToast()
   const [comments, setComments] = useState([])
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(true)
@@ -82,12 +84,16 @@ export default function DiscussionThread() {
     e.preventDefault()
     if (!content.trim()) return
 
-    await supabase.from('author_comments').insert({
+    const { error } = await supabase.from('author_comments').insert({
       user_id: user.id,
       content: content.trim(),
     })
 
-    setContent('')
+    if (error) {
+      addToast('Greška pri slanju komentara', 'error')
+    } else {
+      setContent('')
+    }
   }
 
   const handleEdit = (comment) => {
@@ -98,18 +104,25 @@ export default function DiscussionThread() {
   const handleSaveEdit = async () => {
     if (!editContent.trim()) return
 
-    await supabase
+    const { error } = await supabase
       .from('author_comments')
       .update({ content: editContent.trim() })
       .eq('id', editingId)
 
-    setEditingId(null)
-    setEditContent('')
+    if (error) {
+      addToast('Greška pri čuvanju', 'error')
+    } else {
+      setEditingId(null)
+      setEditContent('')
+    }
   }
 
   const handleDelete = async (commentId) => {
     if (!confirm('Da li si siguran/na?')) return
-    await supabase.from('author_comments').delete().eq('id', commentId)
+    const { error } = await supabase.from('author_comments').delete().eq('id', commentId)
+    if (error) {
+      addToast('Greška pri brisanju', 'error')
+    }
   }
 
   // Close emoji picker on outside click

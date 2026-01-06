@@ -18,7 +18,9 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
   const [isFavorite, setIsFavorite] = useState(initialFavorite ?? false)
-  const [commentCount, setCommentCount] = useState(post.comments?.[0]?.count || 0)
+
+  // Comment count is managed by parent (PostList) via real-time subscription
+  const commentCount = post.comments?.[0]?.count || 0
 
   const isOwner = user?.id === post.user_id
 
@@ -28,32 +30,6 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
       setIsFavorite(initialFavorite)
     }
   }, [initialFavorite])
-
-  // Subscribe to comment INSERT events (for real-time updates from other devices when comments are closed)
-  useEffect(() => {
-    const channel = supabase
-      .channel(`post-comments-${post.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'comments',
-          filter: `post_id=eq.${post.id}`
-        },
-        () => {
-          // Only increment if comments section is not handling it
-          if (!showComments) {
-            setCommentCount(prev => prev + 1)
-          }
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [post.id, showComments])
 
   const toggleFavorite = async () => {
     if (!user) return
@@ -300,7 +276,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
       {/* Comments section */}
       {showComments && (
-        <CommentSection postId={post.id} onCommentCountChange={setCommentCount} />
+        <CommentSection postId={post.id} />
       )}
     </article>
   )

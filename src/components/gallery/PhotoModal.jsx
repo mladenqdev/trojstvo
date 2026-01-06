@@ -23,12 +23,16 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
   const handleTimestampSave = async () => {
     if (!newTimestamp) return
 
-    await supabase
+    const { error } = await supabase
       .from('photos')
       .update({ created_at: new Date(newTimestamp).toISOString() })
       .eq('id', photo.id)
 
-    setEditingTimestamp(false)
+    if (error) {
+      addToast('Greška pri čuvanju datuma', 'error')
+    } else {
+      setEditingTimestamp(false)
+    }
   }
 
   const isVideo = photo.media_type === 'video'
@@ -44,10 +48,12 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
 
     // Delete from database
     const { error } = await supabase.from('photos').delete().eq('id', photo.id)
-    if (!error) {
-      addToast(isVideo ? 'Video obrisan' : 'Fotografija obrisana', 'success')
+    if (error) {
+      addToast('Greška pri brisanju', 'error')
+      return
     }
 
+    addToast(isVideo ? 'Video obrisan' : 'Fotografija obrisana', 'success')
     onClose()
   }
 

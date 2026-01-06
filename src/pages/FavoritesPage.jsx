@@ -129,11 +129,11 @@ export default function FavoritesPage() {
     }
   }, [searchQuery, fetchFavorites])
 
-  // Subscribe to favorites changes
+  // Subscribe to favorites and comments changes
   useEffect(() => {
     if (!user) return
 
-    const channel = supabase
+    const favoritesChannel = supabase
       .channel('favorites')
       .on(
         'postgres_changes',
@@ -150,8 +150,50 @@ export default function FavoritesPage() {
       )
       .subscribe()
 
+    // Subscribe to comment count updates for displayed posts
+    const commentsChannel = supabase
+      .channel('favorites-comments')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'comments',
+        },
+        (payload) => {
+          const postId = payload.new.post_id
+          setPosts(prev =>
+            prev.map(post =>
+              post.id === postId
+                ? { ...post, comments: [{ count: (post.comments?.[0]?.count || 0) + 1 }] }
+                : post
+            )
+          )
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'comments',
+        },
+        (payload) => {
+          const postId = payload.old.post_id
+          setPosts(prev =>
+            prev.map(post =>
+              post.id === postId
+                ? { ...post, comments: [{ count: Math.max(0, (post.comments?.[0]?.count || 0) - 1) }] }
+                : post
+            )
+          )
+        }
+      )
+      .subscribe()
+
     return () => {
-      supabase.removeChannel(channel)
+      supabase.removeChannel(favoritesChannel)
+      supabase.removeChannel(commentsChannel)
     }
   }, [user, fetchFavorites, searchQuery])
 
