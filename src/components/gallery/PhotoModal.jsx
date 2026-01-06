@@ -31,8 +31,10 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
     setEditingTimestamp(false)
   }
 
+  const isVideo = photo.media_type === 'video'
+
   const handleDelete = async () => {
-    if (!confirm('Da li si siguran/na da želiš da obrišeš ovu fotografiju?')) return
+    if (!confirm(isVideo ? 'Da li si siguran/na da želiš da obrišeš ovaj video?' : 'Da li si siguran/na da želiš da obrišeš ovu fotografiju?')) return
 
     // Delete from storage
     await supabase.storage.from('photos').remove([photo.storage_path])
@@ -43,7 +45,7 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
     // Delete from database
     const { error } = await supabase.from('photos').delete().eq('id', photo.id)
     if (!error) {
-      addToast('Fotografija obrisana', 'success')
+      addToast(isVideo ? 'Video obrisan' : 'Fotografija obrisana', 'success')
     }
 
     onClose()
@@ -69,12 +71,21 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
           </svg>
         </button>
 
-        {/* Image */}
-        <img
-          src={photoUrl}
-          alt=""
-          className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
-        />
+        {/* Media content */}
+        {isVideo ? (
+          <video
+            src={photoUrl}
+            className="w-full h-auto max-h-[80vh] object-contain rounded-lg bg-black"
+            controls
+            playsInline
+          />
+        ) : (
+          <img
+            src={photoUrl}
+            alt=""
+            className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+          />
+        )}
 
         {/* Info bar */}
         <div className="mt-4 flex items-center justify-between text-sm">

@@ -113,7 +113,7 @@ export default function PhotoGrid() {
   if (photos.length === 0) {
     return (
       <div className="bg-dark-card rounded-lg p-8 text-center">
-        <p className="text-gray-400">Nema fotografija. Dodaj prvu!</p>
+        <p className="text-gray-400">Galerija je prazna. Dodaj prvi fajl!</p>
       </div>
     )
   }
@@ -135,6 +135,15 @@ export default function PhotoGrid() {
               loading="lazy"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
+            {photo.media_type === 'video' && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="w-12 h-12 bg-black/60 rounded-full flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </div>
+              </div>
+            )}
           </button>
         ))}
       </div>

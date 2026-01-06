@@ -14,7 +14,7 @@ export default function GalleryPage() {
           className="px-4 py-2 bg-white hover:bg-gray-200
                    text-black text-sm font-medium rounded-lg transition-colors"
         >
-          {showUpload ? 'Otkaži' : '+ Dodaj fotografiju'}
+          {showUpload ? 'Otkaži' : '+ Dodaj'}
         </button>
       </div>
 

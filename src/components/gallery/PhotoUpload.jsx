@@ -1,12 +1,13 @@
 import { useState, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { compressImage, createThumbnail, validateImage } from '../../lib/imageCompression'
+import { compressImage, createThumbnail, validateMedia, isVideoFile, createVideoThumbnail } from '../../lib/imageCompression'
 
 export default function PhotoUpload({ onSuccess }) {
   const { user } = useAuth()
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [mediaType, setMediaType] = useState('image')
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
@@ -16,19 +17,19 @@ export default function PhotoUpload({ onSuccess }) {
     const selectedFile = e.target.files?.[0]
     if (!selectedFile) return
 
-    const validation = validateImage(selectedFile)
+    const validation = validateMedia(selectedFile)
     if (!validation.valid) {
       setError(validation.error)
       return
     }
 
     setFile(selectedFile)
+    setMediaType(validation.mediaType)
     setError('')
 
     // Create preview
-    const reader = new FileReader()
-    reader.onload = (e) => setPreview(e.target.result)
-    reader.readAsDataURL(selectedFile)
+    const previewUrl = URL.createObjectURL(selectedFile)
+    setPreview(previewUrl)
   }
 
   const handleUpload = async () => {
@@ -38,26 +39,39 @@ export default function PhotoUpload({ onSuccess }) {
     setError('')
 
     try {
-      // Compress image
-      setProgress('Kompresovanje slike...')
-      const compressedFile = await compressImage(file)
-
-      // Create thumbnail
-      setProgress('Kreiranje thumbnail-a...')
-      const thumbnail = await createThumbnail(file)
-
-      // Generate unique file names
       const timestamp = Date.now()
-      const ext = 'jpg'
-      const mainPath = `${user.id}/${timestamp}.${ext}`
-      const thumbPath = `${user.id}/${timestamp}_thumb.${ext}`
+      const isVideo = mediaType === 'video'
+      let mainFile = file
+      let thumbnail = null
+      let mainPath = ''
+      let thumbPath = ''
 
-      // Upload main image
-      setProgress('Upload slike...')
+      if (isVideo) {
+        // Video: no compression, generate thumbnail from frame
+        setProgress('Kreiranje thumbnail-a...')
+        thumbnail = await createVideoThumbnail(file)
+
+        const ext = file.name.split('.').pop()?.toLowerCase() || 'mp4'
+        mainPath = `${user.id}/${timestamp}.${ext}`
+        thumbPath = `${user.id}/${timestamp}_thumb.jpg`
+      } else {
+        // Image: compress and create thumbnail
+        setProgress('Kompresovanje slike...')
+        mainFile = await compressImage(file)
+
+        setProgress('Kreiranje thumbnail-a...')
+        thumbnail = await createThumbnail(file)
+
+        mainPath = `${user.id}/${timestamp}.jpg`
+        thumbPath = `${user.id}/${timestamp}_thumb.jpg`
+      }
+
+      // Upload main file
+      setProgress(isVideo ? 'Upload videa...' : 'Upload slike...')
       const { error: mainError } = await supabase.storage
         .from('photos')
-        .upload(mainPath, compressedFile, {
-          contentType: 'image/jpeg',
+        .upload(mainPath, mainFile, {
+          contentType: isVideo ? file.type : 'image/jpeg',
         })
 
       if (mainError) throw mainError
@@ -80,12 +94,17 @@ export default function PhotoUpload({ onSuccess }) {
         user_id: user.id,
         storage_path: mainPath,
         thumbnail_path: thumbError ? null : thumbPath,
+        media_type: mediaType,
       })
 
       if (dbError) throw dbError
 
+      // Cleanup preview URL
+      if (preview) URL.revokeObjectURL(preview)
+
       setFile(null)
       setPreview(null)
+      setMediaType('image')
       setProgress('')
       onSuccess?.()
     } catch (err) {
@@ -101,17 +120,17 @@ export default function PhotoUpload({ onSuccess }) {
     e.preventDefault()
     const droppedFile = e.dataTransfer.files?.[0]
     if (droppedFile) {
-      const validation = validateImage(droppedFile)
+      const validation = validateMedia(droppedFile)
       if (!validation.valid) {
         setError(validation.error)
         return
       }
       setFile(droppedFile)
+      setMediaType(validation.mediaType)
       setError('')
 
-      const reader = new FileReader()
-      reader.onload = (e) => setPreview(e.target.result)
-      reader.readAsDataURL(droppedFile)
+      const previewUrl = URL.createObjectURL(droppedFile)
+      setPreview(previewUrl)
     }
   }
 
@@ -120,7 +139,7 @@ export default function PhotoUpload({ onSuccess }) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
+        accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime"
         onChange={handleFileSelect}
         className="hidden"
       />
@@ -138,17 +157,26 @@ export default function PhotoUpload({ onSuccess }) {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          <p className="text-gray-400 mb-1">Klikni ili prevuci sliku ovde</p>
-          <p className="text-gray-500 text-sm">JPG, PNG, GIF ili WebP (max 10MB)</p>
+          <p className="text-gray-400 mb-1">Klikni ili prevuci fajl ovde</p>
+          <p className="text-gray-500 text-sm">Slike (max 10MB) ili video (max 25MB)</p>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
-            <img
-              src={preview}
-              alt="Preview"
-              className="w-full h-full object-contain"
-            />
+            {mediaType === 'video' ? (
+              <video
+                src={preview}
+                className="w-full h-full object-contain"
+                controls
+                muted
+              />
+            ) : (
+              <img
+                src={preview}
+                alt="Preview"
+                className="w-full h-full object-contain"
+              />
+            )}
           </div>
 
           {error && (
@@ -167,13 +195,15 @@ export default function PhotoUpload({ onSuccess }) {
                        text-black font-medium rounded-lg transition-colors
                        disabled:opacity-50"
             >
-              {loading ? 'Upload...' : 'Dodaj fotografiju'}
+              {loading ? 'Upload...' : mediaType === 'video' ? 'Dodaj video' : 'Dodaj fotografiju'}
             </button>
 
             <button
               onClick={() => {
+                if (preview) URL.revokeObjectURL(preview)
                 setFile(null)
                 setPreview(null)
+                setMediaType('image')
                 setError('')
               }}
               disabled={loading}
