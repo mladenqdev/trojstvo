@@ -84,10 +84,6 @@ export default function PhotoUpload({ onSuccess }) {
           contentType: 'image/jpeg',
         })
 
-      if (thumbError) {
-        console.warn('Thumbnail upload failed:', thumbError)
-      }
-
       // Create database record
       setProgress('Čuvanje...')
       const { error: dbError } = await supabase.from('photos').insert({
@@ -107,8 +103,7 @@ export default function PhotoUpload({ onSuccess }) {
       setMediaType('image')
       setProgress('')
       onSuccess?.()
-    } catch (err) {
-      console.error('Upload failed:', err)
+    } catch {
       setError('Greška pri uploadu. Pokušaj ponovo.')
     } finally {
       setLoading(false)

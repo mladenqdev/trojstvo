@@ -43,7 +43,6 @@ export default function AuthorForm({ author, onClose }) {
 
     if (uploadError) {
       setError("Greška pri uploadu slike");
-      console.error(uploadError);
       setUploading(false);
       return;
     }
@@ -123,7 +122,6 @@ export default function AuthorForm({ author, onClose }) {
 
     if (result.error) {
       setError("Greška pri čuvanju");
-      console.error(result.error);
     } else {
       onClose();
     }

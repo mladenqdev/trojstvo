@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePresence } from "../../context/PresenceContext";
+import { ALLOWED_USERS } from "../../lib/users";
 import NotificationBell from "../notifications/NotificationBell";
-
-const ALL_USERS = ['mladen', 'bogdan', 'dragan'];
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -23,7 +22,7 @@ export default function Header() {
 
             {/* Online status indicators */}
             <div className="hidden sm:flex items-center gap-2 ml-4 pl-4 border-l border-dark-border">
-              {ALL_USERS.map((name) => {
+              {ALLOWED_USERS.map((name) => {
                 const isOnline = onlineNames.includes(name);
                 return (
                   <div

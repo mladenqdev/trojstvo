@@ -10,8 +10,8 @@ export default class ErrorBoundary extends Component {
     return { hasError: true, error }
   }
 
-  componentDidCatch(error, errorInfo) {
-    console.error('Error caught by boundary:', error, errorInfo)
+  componentDidCatch() {
+    // Error already captured in state via getDerivedStateFromError
   }
 
   render() {

@@ -2,12 +2,12 @@ import { useState, useRef, useEffect } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
-
-const USERS = ["mladen", "bogdan", "dragan"];
+import { ALLOWED_USERS } from "../../lib/users";
 
 export default function CommentForm({ postId }) {
   const { user } = useAuth();
   const [content, setContent] = useState("");
+  const [loading, setLoading] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showMentions, setShowMentions] = useState(false);
   const [mentionFilter, setMentionFilter] = useState("");
@@ -34,7 +34,9 @@ export default function CommentForm({ postId }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!content.trim()) return;
+    if (!content.trim() || loading) return;
+
+    setLoading(true);
 
     // Create comment
     const { data: commentData, error } = await supabase
@@ -48,7 +50,7 @@ export default function CommentForm({ postId }) {
       .single();
 
     if (error) {
-      console.error("Failed to post comment:", error);
+      setLoading(false);
       return;
     }
 
@@ -85,6 +87,7 @@ export default function CommentForm({ postId }) {
     }
 
     setContent("");
+    setLoading(false);
   };
 
   const handleInputChange = (e) => {
@@ -118,7 +121,7 @@ export default function CommentForm({ postId }) {
     inputRef.current?.focus();
   };
 
-  const filteredUsers = USERS.filter(
+  const filteredUsers = ALLOWED_USERS.filter(
     (name) => name.includes(mentionFilter) && name !== user.name
   );
 
@@ -182,20 +185,21 @@ export default function CommentForm({ postId }) {
           type="text"
           value={content}
           onChange={handleInputChange}
+          disabled={loading}
           placeholder="Komentar... (koristi @ za tagovanje)"
           className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
                    text-white text-base placeholder-gray-500 focus:border-gray-500
-                   focus:outline-none"
+                   focus:outline-none disabled:opacity-50"
         />
 
         <button
           type="submit"
-          disabled={!content.trim()}
+          disabled={!content.trim() || loading}
           className="px-4 py-2 bg-white hover:bg-gray-200
                    text-black text-sm rounded-lg transition-colors
                    disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Pošalji
+          {loading ? "..." : "Pošalji"}
         </button>
       </form>
     </div>

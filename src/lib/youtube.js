@@ -32,8 +32,7 @@ export async function fetchYouTubeTitle(url) {
 
     const data = await response.json()
     return data.title
-  } catch (error) {
-    console.error('Failed to fetch YouTube title:', error)
+  } catch {
     return null
   }
 }

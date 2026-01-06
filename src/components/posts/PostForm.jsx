@@ -60,7 +60,6 @@ export default function PostForm({ onSuccess }) {
     if (insertError) {
       setError('Greška pri kreiranju objave')
       addToast('Greška pri kreiranju objave', 'error')
-      console.error(insertError)
     } else {
       // Notify all other users about the new post
       const { data: otherUsers } = await supabase

@@ -1,9 +1,8 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { ALLOWED_USERS } from '../lib/users'
 
 const AuthContext = createContext(null)
-
-const ALLOWED_USERS = ['mladen', 'bogdan', 'dragan']
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -38,7 +37,6 @@ export function AuthProvider({ children }) {
       .single()
 
     if (error) {
-      console.error('Login error:', error)
       throw new Error('Greška pri prijavi. Proveri da li je baza podataka podešena.')
     }
 

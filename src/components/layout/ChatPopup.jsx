@@ -146,9 +146,7 @@ export default function ChatPopup() {
       content: content.trim(),
     })
 
-    if (error) {
-      console.error('Failed to send message:', error)
-    }
+    if (error) return
   }
 
   const handleTypingStart = () => {
