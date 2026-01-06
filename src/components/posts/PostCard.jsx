@@ -17,35 +17,19 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
   const [showComments, setShowComments] = useState(false)
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
-  const [isFavorite, setIsFavorite] = useState(initialFavorite !== null ? initialFavorite : false)
-  const [favoriteLoading, setFavoriteLoading] = useState(initialFavorite === null)
+  const [isFavorite, setIsFavorite] = useState(initialFavorite ?? false)
 
   const isOwner = user?.id === post.user_id
 
-  // Fetch favorite status if not provided
+  // Sync with initialFavorite when it changes (e.g., after parent fetches favorites)
   useEffect(() => {
-    if (initialFavorite !== null || !user) {
-      setFavoriteLoading(false)
-      return
+    if (initialFavorite !== null && initialFavorite !== undefined) {
+      setIsFavorite(initialFavorite)
     }
-
-    const checkFavorite = async () => {
-      const { data } = await supabase
-        .from('favorites')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('post_id', post.id)
-        .single()
-
-      setIsFavorite(!!data)
-      setFavoriteLoading(false)
-    }
-
-    checkFavorite()
-  }, [user, post.id, initialFavorite])
+  }, [initialFavorite])
 
   const toggleFavorite = async () => {
-    if (!user || favoriteLoading) return
+    if (!user) return
 
     const wasFavorite = isFavorite
     setIsFavorite(!isFavorite)
@@ -264,7 +248,6 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
         <button
           onClick={toggleFavorite}
-          disabled={favoriteLoading}
           className={`p-1 transition-colors ${
             isFavorite
               ? 'text-red-500 hover:text-red-400'

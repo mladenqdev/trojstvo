@@ -17,11 +17,12 @@ export default function FavoritesPage() {
   const observerRef = useRef(null)
   const searchTimeoutRef = useRef(null)
 
-  const fetchFavorites = useCallback(async (offset = 0, append = false, search = '') => {
+  const fetchFavorites = useCallback(async (offset = 0, append = false, search = '', isInitialLoad = false) => {
     if (!user) return
 
-    if (offset === 0) setLoading(true)
-    else setLoadingMore(true)
+    // Only show full loading skeleton on initial page load, not during search
+    if (isInitialLoad) setLoading(true)
+    else if (offset > 0) setLoadingMore(true)
 
     // First get favorite post IDs
     let favQuery = supabase
@@ -88,31 +89,38 @@ export default function FavoritesPage() {
     setIsSearching(false)
   }, [user, sortOrder])
 
-  // Fetch when sort order changes
+  // Fetch on mount and when sort order changes (only when not searching)
   useEffect(() => {
     if (!searchQuery.trim()) {
       setPosts([])
       setHasMore(true)
-      fetchFavorites(0, false, '')
+      fetchFavorites(0, false, '', true) // isInitialLoad = true
     }
-  }, [sortOrder, fetchFavorites, searchQuery])
+  }, [sortOrder, fetchFavorites]) // Note: searchQuery intentionally excluded to avoid double-fetch
 
   // Debounced search
+  const prevSearchRef = useRef(searchQuery)
   useEffect(() => {
+    const prevSearch = prevSearchRef.current
+    prevSearchRef.current = searchQuery
+
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current)
     }
 
     if (searchQuery.trim()) {
-      setIsSearching(true)
+      // User is typing a search - show searching state after debounce
       searchTimeoutRef.current = setTimeout(() => {
+        setIsSearching(true)
         fetchFavorites(0, false, searchQuery)
       }, 300)
-    } else {
+    } else if (prevSearch.trim()) {
+      // User cleared the search - refetch without search
       setPosts([])
       setHasMore(true)
       fetchFavorites(0, false, '')
     }
+    // If both are empty, skip (initial fetch handled by sortOrder effect)
 
     return () => {
       if (searchTimeoutRef.current) {
@@ -162,13 +170,10 @@ export default function FavoritesPage() {
     if (node) observerRef.current.observe(node)
   }, [loading, loadingMore, hasMore, posts.length, fetchFavorites, searchQuery])
 
-  if (loading || isSearching) {
-    return (
-      <div className="space-y-6">
-        <div className="space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-4">
-          <div className="h-10 bg-dark-card rounded-lg w-32 animate-pulse" />
-          <div className="flex-1 h-10 bg-dark-card rounded-lg animate-pulse" />
-        </div>
+  const renderPostsContent = () => {
+    // Show skeleton during loading or searching
+    if (loading || isSearching) {
+      return (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="bg-dark-card rounded-lg p-4 animate-pulse">
@@ -178,6 +183,60 @@ export default function FavoritesPage() {
             </div>
           ))}
         </div>
+      )
+    }
+
+    if (posts.length === 0 && searchQuery.trim()) {
+      return (
+        <div className="bg-dark-card rounded-lg p-8 text-center">
+          <p className="text-gray-400">Nema rezultata za "{searchQuery}"</p>
+        </div>
+      )
+    }
+
+    if (posts.length === 0) {
+      return (
+        <div className="bg-dark-card rounded-lg p-8 text-center">
+          <svg
+            className="w-12 h-12 text-gray-600 mx-auto mb-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+            />
+          </svg>
+          <p className="text-gray-400">Nemaš omiljenih objava.</p>
+          <p className="text-gray-500 text-sm mt-1">
+            Klikni na srce pored objave da je sačuvaš ovde.
+          </p>
+        </div>
+      )
+    }
+
+    return (
+      <div className="space-y-4">
+        {posts.map((post, index) => (
+          <div
+            key={post.id}
+            ref={index === posts.length - 1 ? lastPostRef : null}
+          >
+            <PostCard
+              post={post}
+              initialFavorite={true}
+              onUnfavorite={(postId) => setPosts(prev => prev.filter(p => p.id !== postId))}
+            />
+          </div>
+        ))}
+        {loadingMore && (
+          <div className="flex justify-center py-4">
+            <div className="animate-pulse text-gray-400">Učitavanje...</div>
+          </div>
+        )}
       </div>
     )
   }
@@ -233,51 +292,7 @@ export default function FavoritesPage() {
         </div>
       </div>
 
-      {posts.length === 0 && searchQuery.trim() ? (
-        <div className="bg-dark-card rounded-lg p-8 text-center">
-          <p className="text-gray-400">Nema rezultata za "{searchQuery}"</p>
-        </div>
-      ) : posts.length === 0 ? (
-        <div className="bg-dark-card rounded-lg p-8 text-center">
-          <svg
-            className="w-12 h-12 text-gray-600 mx-auto mb-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-            />
-          </svg>
-          <p className="text-gray-400">Nemaš omiljenih objava.</p>
-          <p className="text-gray-500 text-sm mt-1">
-            Klikni na srce pored objave da je sačuvaš ovde.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {posts.map((post, index) => (
-            <div
-              key={post.id}
-              ref={index === posts.length - 1 ? lastPostRef : null}
-            >
-              <PostCard
-                post={post}
-                initialFavorite={true}
-                onUnfavorite={(postId) => setPosts(prev => prev.filter(p => p.id !== postId))}
-              />
-            </div>
-          ))}
-          {loadingMore && (
-            <div className="flex justify-center py-4">
-              <div className="animate-pulse text-gray-400">Učitavanje...</div>
-            </div>
-          )}
-        </div>
-      )}
+      {renderPostsContent()}
     </div>
   )
 }

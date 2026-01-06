@@ -1,11 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
 import PostCard from './PostCard'
 
 const POSTS_PER_PAGE = 10
 
 export default function PostList({ searchQuery = '', sortOrder = 'newest', targetPostId = null, onTargetPostHandled }) {
+  const { user } = useAuth()
   const [posts, setPosts] = useState([])
+  const [favorites, setFavorites] = useState(new Set())
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
@@ -53,14 +56,59 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
     setIsSearching(false)
   }, [sortOrder])
 
-  // Fetch when sort order changes (only if not searching)
+  // Fetch user's favorites once
+  useEffect(() => {
+    if (!user) return
+
+    const fetchFavorites = async () => {
+      const { data } = await supabase
+        .from('favorites')
+        .select('post_id')
+        .eq('user_id', user.id)
+
+      if (data) {
+        setFavorites(new Set(data.map(f => f.post_id)))
+      }
+    }
+
+    fetchFavorites()
+
+    // Subscribe to favorites changes
+    const channel = supabase
+      .channel('user-favorites')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'favorites',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            setFavorites(prev => new Set([...prev, payload.new.post_id]))
+          } else if (payload.eventType === 'DELETE') {
+            setFavorites(prev => {
+              const updated = new Set(prev)
+              updated.delete(payload.old.post_id)
+              return updated
+            })
+          }
+        }
+      )
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
+  }, [user])
+
+  // Fetch on mount and when sort order changes (only when not searching)
   useEffect(() => {
     if (!searchQuery.trim()) {
       setPosts([])
       setHasMore(true)
       fetchPosts(0, false, '')
     }
-  }, [sortOrder, fetchPosts, searchQuery])
+  }, [sortOrder, fetchPosts]) // Note: searchQuery intentionally excluded to avoid double-fetch
 
   // Handle navigation to a specific post (from notifications)
   useEffect(() => {
@@ -113,22 +161,28 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
   }, [targetPostId, loading, posts, onTargetPostHandled])
 
   // Debounced search
+  const prevSearchRef = useRef(searchQuery)
   useEffect(() => {
+    const prevSearch = prevSearchRef.current
+    prevSearchRef.current = searchQuery
+
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current)
     }
 
     if (searchQuery.trim()) {
+      // User is typing a search
       setIsSearching(true)
       searchTimeoutRef.current = setTimeout(() => {
         fetchPosts(0, false, searchQuery)
       }, 300)
-    } else {
-      // Clear search - fetch normal posts
+    } else if (prevSearch.trim()) {
+      // User cleared the search - refetch without search
       setPosts([])
       setHasMore(true)
       fetchPosts(0, false, '')
     }
+    // If both are empty, skip (initial fetch handled by sortOrder effect)
 
     return () => {
       if (searchTimeoutRef.current) {
@@ -242,7 +296,7 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
               : ''
           }`}
         >
-          <PostCard post={post} />
+          <PostCard post={post} initialFavorite={favorites.has(post.id)} />
         </div>
       ))}
       {loadingMore && (
