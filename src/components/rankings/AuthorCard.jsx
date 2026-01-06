@@ -11,6 +11,7 @@ export default function AuthorCard({
   isDragOver,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [imageLoading, setImageLoading] = useState(true);
 
   const songs = author.songs || [];
 
@@ -120,11 +121,20 @@ export default function AuthorCard({
           {/* Mobile layout with float */}
           <div className="sm:hidden">
             {author.image_url ? (
-              <img
-                src={author.image_url}
-                alt={author.name}
-                className="w-28 h-28 object-cover rounded-lg float-left mr-3 mb-2"
-              />
+              <div className="relative w-28 h-28 float-left mr-3 mb-2">
+                {imageLoading && (
+                  <div className="absolute inset-0 bg-dark-bg rounded-lg flex items-center justify-center z-10">
+                    <div className="w-10 h-10 border-4 border-gray-700 border-t-white rounded-full animate-spin" />
+                  </div>
+                )}
+                <img
+                  src={author.image_url}
+                  alt={author.name}
+                  className="w-28 h-28 object-cover rounded-lg"
+                  onLoad={() => setImageLoading(false)}
+                  onError={() => setImageLoading(false)}
+                />
+              </div>
             ) : (
               <div
                 className="w-28 h-28 bg-dark-border rounded-lg float-left mr-3 mb-2
@@ -186,11 +196,20 @@ export default function AuthorCard({
           <div className="hidden sm:block">
             <div className="flex gap-4">
               {author.image_url ? (
-                <img
-                  src={author.image_url}
-                  alt={author.name}
-                  className="w-32 h-32 object-cover rounded-lg flex-shrink-0"
-                />
+                <div className="relative w-32 h-32 flex-shrink-0">
+                  {imageLoading && (
+                    <div className="absolute inset-0 bg-dark-bg rounded-lg flex items-center justify-center z-10">
+                      <div className="w-12 h-12 border-4 border-gray-700 border-t-white rounded-full animate-spin" />
+                    </div>
+                  )}
+                  <img
+                    src={author.image_url}
+                    alt={author.name}
+                    className="w-32 h-32 object-cover rounded-lg"
+                    onLoad={() => setImageLoading(false)}
+                    onError={() => setImageLoading(false)}
+                  />
+                </div>
               ) : (
                 <div
                   className="w-32 h-32 bg-dark-border rounded-lg flex-shrink-0
