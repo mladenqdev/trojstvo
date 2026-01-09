@@ -194,54 +194,51 @@ export default function AuthorCard({
 
           {/* Desktop layout */}
           <div className="hidden sm:block">
-            <div className="flex gap-4">
-              {author.image_url ? (
-                <div className="relative w-32 h-32 flex-shrink-0">
-                  {imageLoading && (
-                    <div className="absolute inset-0 bg-dark-bg rounded-lg flex items-center justify-center z-10">
-                      <div className="w-12 h-12 border-4 border-gray-700 border-t-white rounded-full animate-spin" />
-                    </div>
-                  )}
-                  <img
-                    src={author.image_url}
-                    alt={author.name}
-                    className="w-32 h-32 object-cover rounded-lg"
-                    onLoad={() => setImageLoading(false)}
-                    onError={() => setImageLoading(false)}
-                  />
-                </div>
-              ) : (
-                <div
-                  className="w-32 h-32 bg-dark-border rounded-lg flex-shrink-0
-                              flex items-center justify-center"
-                >
-                  <svg
-                    className="w-12 h-12 text-gray-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    />
-                  </svg>
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                {author.bio ? (
-                  <p className="text-gray-300 text-sm whitespace-pre-wrap">
-                    {author.bio}
-                  </p>
-                ) : (
-                  <p className="text-gray-500 text-sm italic">
-                    Nema biografije.
-                  </p>
+            {author.image_url ? (
+              <div className="relative w-32 h-32 flex-shrink-0 float-left mr-4 mb-2">
+                {imageLoading && (
+                  <div className="absolute inset-0 bg-dark-bg rounded-lg flex items-center justify-center z-10">
+                    <div className="w-12 h-12 border-4 border-gray-700 border-t-white rounded-full animate-spin" />
+                  </div>
                 )}
+                <img
+                  src={author.image_url}
+                  alt={author.name}
+                  className="w-32 h-32 object-cover rounded-lg"
+                  onLoad={() => setImageLoading(false)}
+                  onError={() => setImageLoading(false)}
+                />
               </div>
-            </div>
+            ) : (
+              <div
+                className="w-32 h-32 bg-dark-border rounded-lg flex-shrink-0 float-left mr-4 mb-2
+                            flex items-center justify-center"
+              >
+                <svg
+                  className="w-12 h-12 text-gray-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
+                </svg>
+              </div>
+            )}
+            {author.bio ? (
+              <p className="text-gray-300 text-sm whitespace-pre-wrap">
+                {author.bio}
+              </p>
+            ) : (
+              <p className="text-gray-500 text-sm italic">
+                Nema biografije.
+              </p>
+            )}
+            <div className="clear-both" />
             {songs.length > 0 && (
               <div className="mt-4">
                 <h4 className="text-sm font-medium text-gray-400 mb-2">
