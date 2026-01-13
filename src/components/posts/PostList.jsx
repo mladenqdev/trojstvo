@@ -84,15 +84,18 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
           table: 'favorites',
           filter: `user_id=eq.${user.id}`
         },
-        (payload) => {
+        async (payload) => {
           if (payload.eventType === 'INSERT') {
             setFavorites(prev => new Set([...prev, payload.new.post_id]))
           } else if (payload.eventType === 'DELETE') {
-            setFavorites(prev => {
-              const updated = new Set(prev)
-              updated.delete(payload.old.post_id)
-              return updated
-            })
+            // Supabase doesn't send post_id in DELETE payload, so refetch
+            const { data } = await supabase
+              .from('favorites')
+              .select('post_id')
+              .eq('user_id', user.id)
+            if (data) {
+              setFavorites(new Set(data.map(f => f.post_id)))
+            }
           }
         }
       )
