@@ -1,5 +1,4 @@
-import { useState, useRef, useEffect } from "react";
-import EmojiPicker from "emoji-picker-react";
+import { useState, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -10,29 +9,9 @@ export default function CommentForm({ postId }) {
   const { addToast } = useToast();
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showEmoji, setShowEmoji] = useState(false);
   const [showMentions, setShowMentions] = useState(false);
   const [mentionFilter, setMentionFilter] = useState("");
   const inputRef = useRef(null);
-  const emojiPickerRef = useRef(null);
-
-  // Close emoji picker on outside click
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (
-        emojiPickerRef.current &&
-        !emojiPickerRef.current.contains(e.target)
-      ) {
-        setShowEmoji(false);
-      }
-    };
-
-    if (showEmoji) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showEmoji]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -118,32 +97,12 @@ export default function CommentForm({ postId }) {
     inputRef.current?.focus();
   };
 
-  const handleEmojiClick = (emojiData) => {
-    setContent((prev) => prev + emojiData.emoji);
-    setShowEmoji(false);
-    inputRef.current?.focus();
-  };
-
   const filteredUsers = ALLOWED_USERS.filter(
     (name) => name.includes(mentionFilter) && name !== user.name
   );
 
   return (
     <div className="relative px-4 py-3 border-t border-dark-border">
-      {showEmoji && (
-        <div
-          ref={emojiPickerRef}
-          className="absolute bottom-full left-4 mb-2 z-10"
-        >
-          <EmojiPicker
-            onEmojiClick={handleEmojiClick}
-            theme="dark"
-            width={300}
-            height={350}
-          />
-        </div>
-      )}
-
       {showMentions && filteredUsers.length > 0 && (
         <div
           className="absolute bottom-full left-4 mb-2 bg-dark-card border border-dark-border
@@ -163,26 +122,6 @@ export default function CommentForm({ postId }) {
       )}
 
       <form onSubmit={handleSubmit} className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setShowEmoji(!showEmoji)}
-          className="hidden sm:block p-2 text-gray-400 hover:text-white transition-colors"
-        >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-        </button>
-
         <input
           ref={inputRef}
           type="text"

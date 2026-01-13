@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { sr } from 'date-fns/locale'
-import EmojiPicker from 'emoji-picker-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -15,8 +14,6 @@ export default function DiscussionThread() {
   const [isOpen, setIsOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [editContent, setEditContent] = useState('')
-  const [showEmoji, setShowEmoji] = useState(false)
-  const emojiPickerRef = useRef(null)
   const inputRef = useRef(null)
 
   useEffect(() => {
@@ -125,27 +122,6 @@ export default function DiscussionThread() {
     }
   }
 
-  // Close emoji picker on outside click
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) {
-        setShowEmoji(false)
-      }
-    }
-
-    if (showEmoji) {
-      document.addEventListener('mousedown', handleClickOutside)
-    }
-
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showEmoji])
-
-  const handleEmojiClick = (emojiData) => {
-    setContent(prev => prev + emojiData.emoji)
-    setShowEmoji(false)
-    inputRef.current?.focus()
-  }
-
   return (
     <div className="bg-dark-card rounded-lg border border-dark-border overflow-hidden">
       <button
@@ -248,30 +224,8 @@ export default function DiscussionThread() {
             )}
           </div>
 
-          <div className="relative p-4 border-t border-dark-border">
-            {showEmoji && (
-              <div ref={emojiPickerRef} className="absolute bottom-full left-4 mb-2 z-10">
-                <EmojiPicker
-                  onEmojiClick={handleEmojiClick}
-                  theme="dark"
-                  width={300}
-                  height={350}
-                />
-              </div>
-            )}
-
+          <div className="p-4 border-t border-dark-border">
             <form onSubmit={handleSubmit} className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowEmoji(!showEmoji)}
-                className="hidden sm:block p-2 text-gray-400 hover:text-white transition-colors"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </button>
-
               <input
                 ref={inputRef}
                 type="text"

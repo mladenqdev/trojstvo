@@ -1,27 +1,9 @@
-import { useState, useRef, useEffect } from 'react'
-import EmojiPicker from 'emoji-picker-react'
+import { useState, useRef } from 'react'
 
 export default function ChatInput({ onSend, onTypingStart, onTypingStop }) {
   const [content, setContent] = useState('')
-  const [showEmoji, setShowEmoji] = useState(false)
   const inputRef = useRef(null)
-  const emojiPickerRef = useRef(null)
   const typingTimeoutRef = useRef(null)
-
-  // Close emoji picker on outside click
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) {
-        setShowEmoji(false)
-      }
-    }
-
-    if (showEmoji) {
-      document.addEventListener('mousedown', handleClickOutside)
-    }
-
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showEmoji])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -66,12 +48,6 @@ export default function ChatInput({ onSend, onTypingStart, onTypingStop }) {
     }
   }
 
-  const handleEmojiClick = (emojiData) => {
-    setContent(prev => prev + emojiData.emoji)
-    setShowEmoji(false)
-    inputRef.current?.focus()
-  }
-
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -80,30 +56,8 @@ export default function ChatInput({ onSend, onTypingStart, onTypingStop }) {
   }
 
   return (
-    <div className="relative border-t border-dark-border p-3">
-      {showEmoji && (
-        <div ref={emojiPickerRef} className="absolute bottom-full right-0 mb-2">
-          <EmojiPicker
-            onEmojiClick={handleEmojiClick}
-            theme="dark"
-            width={300}
-            height={350}
-          />
-        </div>
-      )}
-
+    <div className="relative border-t border-dark-border p-2">
       <form onSubmit={handleSubmit} className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setShowEmoji(!showEmoji)}
-          className="hidden sm:block p-2 text-gray-400 hover:text-white transition-colors"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </button>
-
         <input
           ref={inputRef}
           type="text"

@@ -223,15 +223,15 @@ export default function ChatPopup() {
 
       {/* Chat window */}
       {isOpen && (
-        <div 
+        <div
           ref={chatWindowRef}
-          className="fixed bottom-24 right-6 w-80 sm:w-96 h-[28rem] bg-dark-card
+          className="fixed bottom-24 right-4 left-4 sm:left-auto sm:right-6 sm:w-[30rem] h-[70vh] sm:h-[70vh] sm:max-h-[40rem] bg-dark-card
                       border border-dark-border rounded-lg shadow-xl flex flex-col z-50">
-          <div className="px-4 py-3 border-b border-dark-border">
+          <div className="px-3 py-2 border-b border-dark-border">
             <h3 className="font-semibold text-white">Chat</h3>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {loading ? (
               <div className="text-center text-gray-400 py-4">Učitavanje...</div>
             ) : messages.length === 0 ? (
@@ -252,7 +252,7 @@ export default function ChatPopup() {
 
           {/* Typing indicator */}
           {typingNames.length > 0 && (
-            <div className="px-4 py-2 text-xs text-gray-400 italic border-t border-dark-border">
+            <div className="px-3 py-1.5 text-xs text-gray-400 italic border-t border-dark-border">
               {typingNames.length === 1
                 ? `${typingNames[0]} kuca...`
                 : `${typingNames.join(', ')} kucaju...`}
