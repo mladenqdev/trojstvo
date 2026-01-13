@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 
 // Song item component for editing
-function SongItem({ song, index, isEditing, onEdit, onSave, onCancel, onRemove }) {
+function SongItem({ song, index, isEditing, onEdit, onSave, onCancel, onRemove, isDraggable, onDragStart, onDragOver, onDrop, isDragOver }) {
   const [editName, setEditName] = useState(song.name);
   const [editUrl, setEditUrl] = useState(song.url || "");
 
@@ -48,7 +48,22 @@ function SongItem({ song, index, isEditing, onEdit, onSave, onCancel, onRemove }
   }
 
   return (
-    <div className="flex items-center gap-2 bg-dark-bg rounded-lg p-2">
+    <div
+      className={`flex items-center gap-2 bg-dark-bg rounded-lg p-2 transition-colors ${
+        isDragOver ? 'bg-dark-hover border border-white' : ''
+      }`}
+      draggable={isDraggable}
+      onDragStart={() => onDragStart?.(index)}
+      onDragOver={(e) => onDragOver?.(e, index)}
+      onDrop={(e) => onDrop?.(e, index)}
+    >
+      {isDraggable && (
+        <span className="cursor-grab text-gray-500 hover:text-gray-300">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
+          </svg>
+        </span>
+      )}
       <span className="flex-1 text-sm text-white truncate">
         {song.name}
       </span>
@@ -111,6 +126,10 @@ export default function AuthorForm({ author, onClose }) {
   
   // Edit song state
   const [editingSongIndex, setEditingSongIndex] = useState(null);
+  
+  // Drag & drop state
+  const [draggedSongIndex, setDraggedSongIndex] = useState(null);
+  const [dragOverSongIndex, setDragOverSongIndex] = useState(null);
 
   useEffect(() => {
     if (author) {
@@ -209,6 +228,35 @@ export default function AuthorForm({ author, onClose }) {
 
   const handleCancelSongEdit = () => {
     setEditingSongIndex(null);
+  };
+
+  const handleSongDragStart = (index) => {
+    setDraggedSongIndex(index);
+  };
+
+  const handleSongDragOver = (e, index) => {
+    e.preventDefault();
+    if (draggedSongIndex !== null && draggedSongIndex !== index) {
+      setDragOverSongIndex(index);
+    }
+  };
+
+  const handleSongDrop = (e, targetIndex) => {
+    e.preventDefault();
+    if (draggedSongIndex === null || draggedSongIndex === targetIndex) {
+      setDraggedSongIndex(null);
+      setDragOverSongIndex(null);
+      return;
+    }
+
+    // Reorder songs
+    const reordered = [...songs];
+    const [draggedSong] = reordered.splice(draggedSongIndex, 1);
+    reordered.splice(targetIndex, 0, draggedSong);
+
+    setSongs(reordered);
+    setDraggedSongIndex(null);
+    setDragOverSongIndex(null);
   };
 
   const handleSubmit = async (e) => {
@@ -378,7 +426,13 @@ export default function AuthorForm({ author, onClose }) {
 
           {/* Existing songs */}
           {songs.length > 0 && (
-            <div className="space-y-2 mb-3">
+            <div
+              className="space-y-2 mb-3"
+              onDragEnd={() => {
+                setDraggedSongIndex(null);
+                setDragOverSongIndex(null);
+              }}
+            >
               {songs.map((song, index) => (
                 <SongItem
                   key={index}
@@ -389,6 +443,11 @@ export default function AuthorForm({ author, onClose }) {
                   onSave={handleSaveSongEdit}
                   onCancel={handleCancelSongEdit}
                   onRemove={handleRemoveSong}
+                  isDraggable={songs.length > 1}
+                  onDragStart={handleSongDragStart}
+                  onDragOver={handleSongDragOver}
+                  onDrop={handleSongDrop}
+                  isDragOver={dragOverSongIndex === index}
                 />
               ))}
             </div>

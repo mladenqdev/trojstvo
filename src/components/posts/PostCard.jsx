@@ -19,8 +19,10 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
   const [newTimestamp, setNewTimestamp] = useState('')
   const [isFavorite, setIsFavorite] = useState(initialFavorite ?? false)
 
-  // Comment count is managed by parent (PostList) via real-time subscription
-  const commentCount = post.comments?.[0]?.count || 0
+  // Comment count from parent, with local adjustment for real-time deletes
+  const [countAdjustment, setCountAdjustment] = useState(0)
+  const parentCount = post.comments?.[0]?.count || 0
+  const commentCount = Math.max(0, parentCount + countAdjustment)
 
   const isOwner = user?.id === post.user_id
 
@@ -276,7 +278,11 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
       {/* Comments section */}
       {showComments && (
-        <CommentSection postId={post.id} />
+        <CommentSection
+          postId={post.id}
+          onCommentDeleted={() => setCountAdjustment(prev => prev - 1)}
+          onCountSync={(actualCount) => setCountAdjustment(actualCount - parentCount)}
+        />
       )}
     </article>
   )

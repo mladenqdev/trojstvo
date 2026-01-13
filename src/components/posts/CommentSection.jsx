@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import Comment from '../comments/Comment'
 import CommentForm from '../comments/CommentForm'
 
-export default function CommentSection({ postId }) {
+export default function CommentSection({ postId, onCommentDeleted, onCountSync }) {
   const [comments, setComments] = useState([])
   const [loading, setLoading] = useState(true)
+  const commentsRef = useRef([])
 
   useEffect(() => {
     const fetchComments = async () => {
@@ -20,7 +21,11 @@ export default function CommentSection({ postId }) {
         .order('created_at', { ascending: true })
 
       if (!error) {
-        setComments(data || [])
+        const fetchedComments = data || []
+        setComments(fetchedComments)
+        commentsRef.current = fetchedComments
+        // Sync actual count with parent to fix any drift
+        onCountSync?.(fetchedComments.length)
       }
       setLoading(false)
     }
@@ -41,7 +46,14 @@ export default function CommentSection({ postId }) {
           // For DELETE, Supabase only sends the id - so we just try to remove it
           // For INSERT/UPDATE, we filter by post_id
           if (payload.eventType === 'DELETE') {
-            setComments(prev => prev.filter(c => c.id !== payload.old.id))
+            const deletedId = payload.old.id
+            // Check existence using ref (outside setState to avoid StrictMode double-trigger)
+            const existed = commentsRef.current.some(c => c.id === deletedId)
+            if (existed) {
+              commentsRef.current = commentsRef.current.filter(c => c.id !== deletedId)
+              onCommentDeleted?.()
+            }
+            setComments(prev => prev.filter(c => c.id !== deletedId))
             return
           }
 
@@ -60,8 +72,11 @@ export default function CommentSection({ postId }) {
               .single()
 
             if (data) {
+              // Avoid duplicates
+              if (!commentsRef.current.some(c => c.id === data.id)) {
+                commentsRef.current = [...commentsRef.current, data]
+              }
               setComments(prev => {
-                // Avoid duplicates
                 if (prev.some(c => c.id === data.id)) return prev
                 return [...prev, data]
               })
