@@ -153,6 +153,8 @@ export default function ReactionBar({ comment }) {
               theme="dark"
               width="100%"
               height={300}
+              skinTonesDisabled
+              previewConfig={{ showPreview: false }}
             />
           </div>
         )}

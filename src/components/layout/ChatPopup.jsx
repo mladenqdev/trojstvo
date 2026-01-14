@@ -27,7 +27,8 @@ export default function ChatPopup() {
         .from('chat_messages')
         .select(`
           *,
-          user:users(name, avatar_url)
+          user:users(name, avatar_url),
+          reactions:chat_reactions(id, emoji, user_id)
         `)
         .order('created_at', { ascending: true })
         .limit(100)
@@ -60,7 +61,8 @@ export default function ChatPopup() {
             .from('chat_messages')
             .select(`
               *,
-              user:users(name, avatar_url)
+              user:users(name, avatar_url),
+              reactions:chat_reactions(id, emoji, user_id)
             `)
             .eq('id', payload.new.id)
             .single()
