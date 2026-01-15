@@ -2,9 +2,21 @@ import { useState, useRef, useEffect } from 'react'
 import EmojiPicker from 'emoji-picker-react'
 import { useAuth } from '../../context/AuthContext'
 
-export default function ChatReactionBar({ reactions, onToggleReaction, showButton, hideReactions }) {
+export default function ChatReactionBar({
+  reactions,
+  onToggleReaction,
+  showButton,
+  hideReactions,
+  isOwn,
+  showPicker: externalShowPicker,
+  setShowPicker: externalSetShowPicker
+}) {
   const { user } = useAuth()
-  const [showPicker, setShowPicker] = useState(false)
+  // Use external state if provided, otherwise internal
+  const [internalShowPicker, setInternalShowPicker] = useState(false)
+  const showPicker = externalShowPicker !== undefined ? externalShowPicker : internalShowPicker
+  const setShowPicker = externalSetShowPicker || setInternalShowPicker
+
   const emojiPickerRef = useRef(null)
 
   // Close emoji picker on outside click
@@ -20,7 +32,7 @@ export default function ChatReactionBar({ reactions, onToggleReaction, showButto
     }
 
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showPicker])
+  }, [showPicker, setShowPicker])
 
   // Group reactions by emoji
   const groupedReactions = reactions.reduce((acc, reaction) => {
@@ -47,7 +59,7 @@ export default function ChatReactionBar({ reactions, onToggleReaction, showButto
   if (hideReactions) {
     if (!showButton && !showPicker) return null
     return (
-      <div className="relative">
+      <div className="relative" ref={emojiPickerRef}>
         <button
           onClick={() => setShowPicker(!showPicker)}
           className="p-1 text-gray-500 hover:text-gray-300 transition-colors"
@@ -60,20 +72,18 @@ export default function ChatReactionBar({ reactions, onToggleReaction, showButto
         </button>
         {showPicker && (
           <>
-            {/* Mobile: fixed at bottom */}
+            {/* Overlay */}
             <div
-              className="sm:hidden fixed inset-0 bg-black/50 z-[100]"
+              className="fixed inset-0 bg-black/50 z-[100]"
               onClick={() => setShowPicker(false)}
             />
-            <div
-              ref={emojiPickerRef}
-              className="fixed left-0 right-0 bottom-0 z-[101] sm:absolute sm:bottom-full sm:left-auto sm:right-0 sm:mb-1 sm:w-[280px]"
-            >
+            {/* Picker - fixed position, above chat input */}
+            <div className="fixed left-0 right-0 bottom-0 sm:left-auto sm:right-6 sm:bottom-32 sm:w-[320px] z-[101]">
               <EmojiPicker
                 onEmojiClick={handleEmojiClick}
                 theme="dark"
                 width="100%"
-                height={300}
+                height={350}
                 skinTonesDisabled
                 previewConfig={{ showPreview: false }}
               />
@@ -104,7 +114,7 @@ export default function ChatReactionBar({ reactions, onToggleReaction, showButto
 
       {/* Add reaction button - only show on hover or when picker is open */}
       {(showButton || showPicker) && (
-        <div className="relative inline-block">
+        <div className="relative inline-block" ref={emojiPickerRef}>
           <button
             onClick={() => setShowPicker(!showPicker)}
             className="p-0.5 text-gray-500 hover:text-gray-300 transition-colors"
@@ -119,8 +129,8 @@ export default function ChatReactionBar({ reactions, onToggleReaction, showButto
           {/* Emoji picker */}
           {showPicker && (
             <div
-              ref={emojiPickerRef}
-              className="fixed left-2 right-2 bottom-20 sm:absolute sm:left-0 sm:right-auto sm:bottom-full sm:mb-1 z-50"
+              className={`fixed left-2 right-2 bottom-20 sm:absolute sm:bottom-full sm:mb-1 sm:w-[280px] z-50
+                ${isOwn ? 'sm:right-0 sm:left-auto' : 'sm:left-0 sm:right-auto'}`}
             >
               <EmojiPicker
                 onEmojiClick={handleEmojiClick}

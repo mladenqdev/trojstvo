@@ -12,6 +12,7 @@ export default function ChatMessage({ message, isOwn }) {
   const { addToast } = useToast()
   const [isHovered, setIsHovered] = useState(false)
   const [reactions, setReactions] = useState(message.reactions || [])
+  const [showPicker, setShowPicker] = useState(false)
 
   // Subscribe to real-time reaction updates
   const handleReactionChange = useCallback((payload) => {
@@ -102,7 +103,7 @@ export default function ChatMessage({ message, isOwn }) {
     <div
       className={`group flex items-end gap-1 ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseLeave={() => !showPicker && setIsHovered(false)}
     >
       <div
         className={`max-w-[80%] px-3 py-2 rounded-lg ${
@@ -131,17 +132,21 @@ export default function ChatMessage({ message, isOwn }) {
             reactions={reactions}
             onToggleReaction={toggleReaction}
             showButton={false}
+            isOwn={isOwn}
           />
         )}
       </div>
 
-      {/* Reaction button outside bubble - only on hover */}
-      {(isHovered || hasReactions) && (
+      {/* Reaction button outside bubble - keep mounted while picker is open */}
+      {(isHovered || hasReactions || showPicker) && (
         <ChatReactionBar
           reactions={reactions}
           onToggleReaction={toggleReaction}
-          showButton={isHovered}
+          showButton={isHovered || showPicker}
           hideReactions
+          isOwn={isOwn}
+          showPicker={showPicker}
+          setShowPicker={setShowPicker}
         />
       )}
     </div>
