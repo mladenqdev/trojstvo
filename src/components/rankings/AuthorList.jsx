@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import AuthorCard from './AuthorCard'
 
@@ -7,6 +7,7 @@ export default function AuthorList({ onEdit, isAdmin }) {
   const [loading, setLoading] = useState(true)
   const [draggedAuthor, setDraggedAuthor] = useState(null)
   const [dragOverAuthor, setDragOverAuthor] = useState(null)
+  const fetchTimeoutRef = useRef(null)
 
   useEffect(() => {
     const fetchAuthors = async () => {
@@ -23,6 +24,14 @@ export default function AuthorList({ onEdit, isAdmin }) {
       setLoading(false)
     }
 
+    // Debounced fetch to avoid multiple rapid refetches
+    const debouncedFetch = () => {
+      if (fetchTimeoutRef.current) {
+        clearTimeout(fetchTimeoutRef.current)
+      }
+      fetchTimeoutRef.current = setTimeout(fetchAuthors, 500)
+    }
+
     fetchAuthors()
 
     // Subscribe to changes
@@ -36,13 +45,16 @@ export default function AuthorList({ onEdit, isAdmin }) {
           table: 'authors',
         },
         () => {
-          fetchAuthors()
+          debouncedFetch()
         }
       )
       .subscribe()
 
     return () => {
       supabase.removeChannel(channel)
+      if (fetchTimeoutRef.current) {
+        clearTimeout(fetchTimeoutRef.current)
+      }
     }
   }, [])
 
@@ -53,45 +65,72 @@ export default function AuthorList({ onEdit, isAdmin }) {
 
   const handleDragOver = (e, author) => {
     e.preventDefault()
-    if (draggedAuthor && draggedAuthor.id !== author.id && draggedAuthor.rank === author.rank) {
+    if (draggedAuthor && draggedAuthor.id !== author.id) {
       setDragOverAuthor(author)
     }
   }
 
   const handleDrop = async (e, targetAuthor) => {
     e.preventDefault()
-    if (!draggedAuthor || draggedAuthor.id === targetAuthor.id || draggedAuthor.rank !== targetAuthor.rank) {
+    if (!draggedAuthor || draggedAuthor.id === targetAuthor.id) {
       setDraggedAuthor(null)
       setDragOverAuthor(null)
       return
     }
 
-    // Get authors in the same rank
-    const sameRankAuthors = authors.filter(a => a.rank === draggedAuthor.rank)
-    const draggedIndex = sameRankAuthors.findIndex(a => a.id === draggedAuthor.id)
-    const targetIndex = sameRankAuthors.findIndex(a => a.id === targetAuthor.id)
+    const targetRank = targetAuthor.rank
+    const sourceRank = draggedAuthor.rank
 
-    // Reorder
-    const reordered = [...sameRankAuthors]
-    reordered.splice(draggedIndex, 1)
-    reordered.splice(targetIndex, 0, draggedAuthor)
+    // Get authors in the target rank (excluding the dragged author if same rank)
+    const targetRankAuthors = authors
+      .filter(a => a.rank === targetRank && a.id !== draggedAuthor.id)
 
-    // Update display_order for all authors in this rank
-    const updates = reordered.map((author, index) => ({
-      id: author.id,
-      display_order: index,
-    }))
+    // Find target position
+    const targetIndex = targetRankAuthors.findIndex(a => a.id === targetAuthor.id)
 
-    // Update in database
-    for (const update of updates) {
-      await supabase
-        .from('authors')
-        .update({ display_order: update.display_order })
-        .eq('id', update.id)
+    // Insert dragged author at target position
+    const reordered = [...targetRankAuthors]
+    reordered.splice(targetIndex, 0, { ...draggedAuthor, rank: targetRank })
+
+    // Build updates map for quick lookup
+    const updatesMap = new Map()
+
+    // Update display_order for all authors in target rank
+    reordered.forEach((author, index) => {
+      updatesMap.set(author.id, { rank: targetRank, display_order: index })
+    })
+
+    // If moving from different rank, also update remaining authors in source rank
+    if (sourceRank !== targetRank) {
+      const sourceRankAuthors = authors
+        .filter(a => a.rank === sourceRank && a.id !== draggedAuthor.id)
+
+      sourceRankAuthors.forEach((author, index) => {
+        updatesMap.set(author.id, { rank: sourceRank, display_order: index })
+      })
     }
+
+    // Optimistic update - apply changes immediately
+    setAuthors(prev => prev.map(author => {
+      const update = updatesMap.get(author.id)
+      if (update) {
+        return { ...author, ...update }
+      }
+      return author
+    }).sort((a, b) => a.rank - b.rank || a.display_order - b.display_order))
 
     setDraggedAuthor(null)
     setDragOverAuthor(null)
+
+    // Update in database in parallel
+    const updatePromises = Array.from(updatesMap.entries()).map(([id, update]) =>
+      supabase
+        .from('authors')
+        .update({ rank: update.rank, display_order: update.display_order })
+        .eq('id', id)
+    )
+
+    await Promise.all(updatePromises)
   }
 
   // Group authors by rank
@@ -141,7 +180,7 @@ export default function AuthorList({ onEdit, isAdmin }) {
                 author={author}
                 showRank={index === 0}
                 onEdit={onEdit}
-                isDraggable={isAdmin && rankAuthors.length > 1}
+                isDraggable={isAdmin}
                 onDragStart={handleDragStart}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
