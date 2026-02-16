@@ -1,5 +1,27 @@
 import { supabase } from "./supabase";
 
+/**
+ * Convert image URL to base64 data URL
+ */
+async function imageToBase64(url) {
+  if (!url) return null;
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+
+    const blob = await response.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 const CSS_STYLES = `
   body {
     font-family: Georgia, serif;
@@ -74,11 +96,11 @@ const CSS_STYLES = `
   }
 `;
 
-function generateAuthorHtml(author, displayRank) {
+function generateAuthorHtml(author, displayRank, imageBase64) {
   const songs = author.songs || [];
 
-  const imageHtml = author.image_url
-    ? `<img class="author-image" src="${author.image_url}" alt="${author.name}">`
+  const imageHtml = imageBase64
+    ? `<img class="author-image" src="${imageBase64}" alt="${author.name}">`
     : "";
 
   // Split bio into paragraphs on double newlines, single newlines become <br>
@@ -120,7 +142,7 @@ function generateAuthorHtml(author, displayRank) {
   `;
 }
 
-function generateHtmlDocument(authors, date) {
+function generateHtmlDocument(authors, date, imageMap) {
   // Group authors by rank
   const groupedByRank = authors.reduce((acc, author) => {
     if (!acc[author.rank]) acc[author.rank] = [];
@@ -136,7 +158,8 @@ function generateHtmlDocument(authors, date) {
         .map((author, index) => {
           const displayRank =
             rankAuthors.length > 1 ? `${rank}.${index + 1}` : rank;
-          return generateAuthorHtml(author, displayRank);
+          const imageBase64 = imageMap.get(author.id);
+          return generateAuthorHtml(author, displayRank, imageBase64);
         })
         .join(""),
     )
@@ -170,7 +193,7 @@ function downloadFile(content, filename) {
   URL.revokeObjectURL(url);
 }
 
-export async function exportRankingsToHtml() {
+export async function exportRankingsToHtml(onProgress) {
   const { data: authors, error } = await supabase
     .from("authors")
     .select("*")
@@ -180,8 +203,23 @@ export async function exportRankingsToHtml() {
 
   if (error) throw error;
 
+  // Convert all images to base64
+  const imageMap = new Map();
+  const authorsWithImages = authors.filter((a) => a.image_url);
+
+  for (let i = 0; i < authorsWithImages.length; i++) {
+    const author = authorsWithImages[i];
+    const base64 = await imageToBase64(author.image_url);
+    if (base64) {
+      imageMap.set(author.id, base64);
+    }
+    if (onProgress) {
+      onProgress(i + 1, authorsWithImages.length);
+    }
+  }
+
   const date = new Date().toLocaleDateString("sr-RS");
-  const html = generateHtmlDocument(authors, date);
+  const html = generateHtmlDocument(authors, date, imageMap);
   const filename = `vecna-lista-${new Date().toISOString().split("T")[0]}.html`;
 
   downloadFile(html, filename);
