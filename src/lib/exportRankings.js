@@ -9,11 +9,16 @@ const CSS_STYLES = `
     line-height: 1.6;
     position: relative;
   }
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+  }
   .export-date {
     position: absolute;
-    top: 20px;
-    right: 20px;
-    font-size: 12px;
+    top: 10px;
+    right: 10px;
+    font-size: 11px;
     color: rgba(0, 0, 0, 0.4);
   }
   h1 {
@@ -141,6 +146,7 @@ function generateHtmlDocument(authors, date) {
 <html lang="sr">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Večna Lista - ${date}</title>
   <style>${CSS_STYLES}</style>
 </head>
