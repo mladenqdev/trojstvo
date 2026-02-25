@@ -36,6 +36,7 @@ backup-database:
     - if: $CI_PIPELINE_SOURCE == "web"
       when: manual
   script:
+    - export PGPASSWORD="$PGPASSWORD"
     - export BACKUP_FILE="backup_$(date +%Y%m%d_%H%M%S).sql"
     - pg_dump -h "$PGHOST" -p 5432 -U "$PGUSER" -d "$PGDATABASE" > $BACKUP_FILE
     - gzip $BACKUP_FILE
