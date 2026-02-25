@@ -37,6 +37,7 @@ backup-database:
       when: manual
   script:
     - export PGPASSWORD="$PGPASSWORD"
+    - export PGSSLMODE=require
     - export BACKUP_FILE="backup_$(date +%Y%m%d_%H%M%S).sql"
     - pg_dump -h "$PGHOST" -p 5432 -U "$PGUSER" -d "$PGDATABASE" > $BACKUP_FILE
     - gzip $BACKUP_FILE
