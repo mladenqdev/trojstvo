@@ -30,7 +30,7 @@ keep-supabase-alive:
 backup-database:
   stage: backup
   needs: []
-  image: postgres:16-alpine
+  image: postgres:16
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"
