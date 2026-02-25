@@ -98,7 +98,7 @@ export default function CommentForm({ postId }) {
   };
 
   const filteredUsers = ALLOWED_USERS.filter(
-    (name) => name.includes(mentionFilter) && name !== user.name
+    (name) => name.includes(mentionFilter) && name !== user.name,
   );
 
   return (
