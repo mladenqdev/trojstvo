@@ -1,5 +1,6 @@
 stages:
   - keep-alive
+  - backup
 
 # Ping Supabase every 6 days to prevent free tier pause
 keep-supabase-alive:
@@ -24,3 +25,21 @@ keep-supabase-alive:
         echo "❌ Supabase ping failed! Response: $response"
         exit 1
       fi
+
+# Weekly database backup via pg_dump
+backup-database:
+  stage: backup
+  image: postgres:16-alpine
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+  script:
+    - export BACKUP_FILE="backup_$(date +%Y%m%d_%H%M%S).sql"
+    - pg_dump "$DATABASE_URL" > $BACKUP_FILE
+    - gzip $BACKUP_FILE
+    - echo "✅ Backup created - $(ls -lh backup_*.sql.gz | awk '{print $5}')"
+  artifacts:
+    paths:
+      - backup_*.sql.gz
+    expire_in: 90 days
