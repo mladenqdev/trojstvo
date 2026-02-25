@@ -32,4 +32,5 @@ dev-dist/
 
 # Claude Code
 .claude/
-IMPLEMENTATION_PLAN.md
+CLAUDE.md
+project.md
