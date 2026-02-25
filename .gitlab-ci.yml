@@ -7,9 +7,7 @@ keep-supabase-alive:
   stage: keep-alive
   image: curlimages/curl:latest
   rules:
-    # Run on schedule only
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-    # Allow manual trigger
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $RUN_KEEP_ALIVE == "true"
     - if: $CI_PIPELINE_SOURCE == "web"
       when: manual
   script:
@@ -26,13 +24,13 @@ keep-supabase-alive:
         exit 1
       fi
 
-# Weekly database backup via pg_dump
+# Database backup every 3 weeks via pg_dump
 backup-database:
   stage: backup
   needs: []
   image: postgres:17
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $RUN_BACKUP == "true"
     - if: $CI_PIPELINE_SOURCE == "web"
       when: manual
   script:
