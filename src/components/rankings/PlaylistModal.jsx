@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useAnalytics } from "../../hooks/useAnalytics";
 import {
   getValidVideoIdFromUrl,
   getYouTubeAccessToken,
@@ -15,6 +16,7 @@ function pesmaText(count) {
 }
 
 export default function PlaylistModal({ authors, onClose }) {
+  const { trackEvent } = useAnalytics();
   // Disable body scroll when modal is open
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -134,6 +136,7 @@ export default function PlaylistModal({ authors, onClose }) {
 
       setPlaylistUrl(result.playlistUrl);
       setStats((prev) => ({ ...prev, added: result.added, failedAdd: result.failed }));
+      trackEvent('playlist_create', { author_count: selectedCount, song_count: videoIds.length, authors: selectedAuthorNames });
       setPhase("done");
     } catch (err) {
       console.error("YouTube OAuth error:", err);

@@ -4,12 +4,14 @@ import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import YouTubePreview from './YouTubePreview'
 import CommentSection from './CommentSection'
 
 export default function PostCard({ post, initialFavorite = null, onUnfavorite = null }) {
   const { user, isAdmin } = useAuth()
   const { addToast } = useToast()
+  const { trackEvent } = useAnalytics()
   const [isEditing, setIsEditing] = useState(false)
   const [editTitle, setEditTitle] = useState(post.youtube_title || '')
   const [editContent, setEditContent] = useState(post.content || '')
@@ -36,6 +38,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
   const toggleFavorite = async () => {
     if (!user) return
 
+    trackEvent('favorite_toggle', { post_id: post.id, action: isFavorite ? 'remove' : 'add', title: post.youtube_title || post.content?.slice(0, 50) || '' })
     const wasFavorite = isFavorite
     setIsFavorite(!isFavorite)
 
@@ -76,6 +79,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
     if (!error) {
       setIsEditing(false)
+      trackEvent('post_edit', { post_id: post.id })
       addToast('Objava sačuvana', 'success')
     } else {
       addToast('Greška pri čuvanju', 'error')
@@ -87,6 +91,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
     const { error } = await supabase.from('posts').delete().eq('id', post.id)
     if (!error) {
+      trackEvent('post_delete', { post_id: post.id })
       addToast('Objava obrisana', 'success')
     }
   }
@@ -228,7 +233,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
       {/* YouTube Preview */}
       {post.youtube_url && !isEditing && (
-        <YouTubePreview url={post.youtube_url} />
+        <YouTubePreview url={post.youtube_url} title={post.youtube_title} />
       )}
 
       {/* Title below video */}
@@ -241,7 +246,10 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
       {/* Footer: Comments toggle + Favorite */}
       <div className="px-4 py-3 border-t border-dark-border flex items-center justify-between">
         <button
-          onClick={() => setShowComments(!showComments)}
+          onClick={() => {
+            trackEvent('comment_section_toggle', { post_id: post.id, action: showComments ? 'close' : 'open' })
+            setShowComments(!showComments)
+          }}
           className="text-sm text-gray-400 hover:text-white flex items-center gap-2"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

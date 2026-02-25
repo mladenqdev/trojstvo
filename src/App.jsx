@@ -9,6 +9,7 @@ import FavoritesPage from './pages/FavoritesPage'
 import RankingsPage from './pages/RankingsPage'
 import GalleryPage from './pages/GalleryPage'
 import LoginPage from './pages/LoginPage'
+import AnalyticsPage from './pages/AnalyticsPage'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -82,6 +83,16 @@ export default function App() {
           <ProtectedRoute>
             <AppLayout>
               <GalleryPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/analytics"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <AnalyticsPage />
             </AppLayout>
           </ProtectedRoute>
         }

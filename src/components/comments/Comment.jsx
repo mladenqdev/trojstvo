@@ -4,11 +4,13 @@ import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import ReactionBar from './ReactionBar'
 
 export default function Comment({ comment, postId }) {
   const { user, isAdmin } = useAuth()
   const { addToast } = useToast()
+  const { trackEvent } = useAnalytics()
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
 
@@ -23,6 +25,7 @@ export default function Comment({ comment, postId }) {
     if (error) {
       addToast('Greška pri čuvanju komentara', 'error')
     } else {
+      trackEvent('comment_edit', { comment_id: comment.id })
       setIsEditing(false)
     }
   }
@@ -30,6 +33,9 @@ export default function Comment({ comment, postId }) {
   const handleDelete = async () => {
     if (!confirm('Da li si siguran/na?')) return
     const { error } = await supabase.from('comments').delete().eq('id', comment.id)
+    if (!error) {
+      trackEvent('comment_delete', { comment_id: comment.id })
+    }
     if (error) {
       addToast('Greška pri brisanju komentara', 'error')
     }

@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNotifications } from '../../context/NotificationContext'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import { useNavigate } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
 import { sr } from 'date-fns/locale'
 
 export default function NotificationBell() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications()
+  const { trackEvent } = useAnalytics()
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef(null)
   const navigate = useNavigate()
@@ -23,6 +25,7 @@ export default function NotificationBell() {
   }, [])
 
   const handleNotificationClick = async (notification) => {
+    trackEvent('notification_click', { notification_type: notification.type })
     await markAsRead(notification.id)
 
     // Navigate based on notification type
@@ -79,7 +82,10 @@ export default function NotificationBell() {
             <span className="font-semibold text-white">Notifikacije</span>
             {unreadCount > 0 && (
               <button
-                onClick={markAllAsRead}
+                onClick={() => {
+                  trackEvent('notification_mark_all_read', { count: unreadCount })
+                  markAllAsRead()
+                }}
                 className="text-xs text-gray-400 hover:text-white"
               >
                 Označi sve kao pročitano

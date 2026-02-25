@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAnalytics } from "../../hooks/useAnalytics";
 
 export default function AuthorCard({
   author,
@@ -10,6 +11,7 @@ export default function AuthorCard({
   onDrop,
   isDragOver,
 }) {
+  const { trackEvent } = useAnalytics();
   const [isOpen, setIsOpen] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
 
@@ -29,7 +31,10 @@ export default function AuthorCard({
       onDrop={(e) => onDrop?.(e, author)}
     >
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          if (!isOpen) trackEvent('author_expand', { author_name: author.name, author_id: author.id })
+          setIsOpen(!isOpen)
+        }}
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-dark-hover
                  transition-colors text-left"
       >
@@ -178,7 +183,10 @@ export default function AuthorCard({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-white hover:text-gray-300 hover:underline"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            trackEvent('song_click', { author_name: author.name, song_name: song.name, song_url: song.url })
+                          }}
                         >
                           {song.name}
                         </a>
@@ -254,7 +262,10 @@ export default function AuthorCard({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-white hover:text-gray-300 hover:underline"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            trackEvent('song_click', { author_name: author.name, song_name: song.name, song_url: song.url })
+                          }}
                         >
                           {song.name}
                         </a>

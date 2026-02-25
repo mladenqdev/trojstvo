@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './context/AuthContext'
+import { AnalyticsProvider } from './context/AnalyticsContext'
 import { NotificationProvider } from './context/NotificationContext'
 import { ToastProvider } from './context/ToastContext'
 import { PresenceProvider } from './context/PresenceContext'
@@ -14,6 +15,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
+          <AnalyticsProvider>
           <PresenceProvider>
             <NotificationProvider>
               <ToastProvider>
@@ -21,6 +23,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
               </ToastProvider>
             </NotificationProvider>
           </PresenceProvider>
+          </AnalyticsProvider>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

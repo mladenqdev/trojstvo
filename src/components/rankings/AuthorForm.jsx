@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "../../lib/supabase";
+import { useAnalytics } from "../../hooks/useAnalytics";
 
 // Song item component for editing
 function SongItem({ song, index, isEditing, onEdit, onSave, onCancel, onRemove, isDraggable, onDragStart, onDragOver, onDrop, isDragOver }) {
@@ -110,6 +111,7 @@ function SongItem({ song, index, isEditing, onEdit, onSave, onCancel, onRemove, 
 }
 
 export default function AuthorForm({ author, onClose }) {
+  const { trackEvent } = useAnalytics();
   const [name, setName] = useState(author?.name || "");
   const [rank, setRank] = useState(author?.rank || 1);
   const [bio, setBio] = useState(author?.bio || "");
@@ -288,6 +290,7 @@ export default function AuthorForm({ author, onClose }) {
     if (result.error) {
       setError("Greška pri čuvanju");
     } else {
+      trackEvent(author ? 'author_edit' : 'author_create', { author_name: name.trim(), ...(author ? { author_id: author.id } : {}) });
       onClose();
     }
 

@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import { fetchYouTubeTitle, extractYouTubeId } from '../../lib/youtube'
 
 export default function PostForm({ onSuccess }) {
   const { user } = useAuth()
   const { addToast } = useToast()
+  const { trackEvent } = useAnalytics()
   const [content, setContent] = useState('')
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [youtubeTitle, setYoutubeTitle] = useState('')
@@ -78,6 +80,7 @@ export default function PostForm({ onSuccess }) {
         await supabase.from('notifications').insert(notifications)
       }
 
+      trackEvent('post_create', { has_youtube: !!youtubeUrl.trim(), has_text: !!content.trim() })
       setContent('')
       setYoutubeUrl('')
       setYoutubeTitle('')

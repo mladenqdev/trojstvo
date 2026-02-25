@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePresence } from "../../context/PresenceContext";
+import { useAnalytics } from "../../hooks/useAnalytics";
 import { ALLOWED_USERS } from "../../lib/users";
 import NotificationBell from "../notifications/NotificationBell";
 
 export default function Header() {
   const { user, logout } = useAuth();
   const { getOnlineUserNames } = usePresence();
+  const { trackEvent } = useAnalytics();
 
   const onlineNames = getOnlineUserNames();
 
@@ -56,7 +58,7 @@ export default function Header() {
                 {user?.name}
               </span>
               <button
-                onClick={logout}
+                onClick={() => { trackEvent('logout'); logout(); }}
                 className="text-sm text-gray-400 hover:text-white transition-colors"
               >
                 Odjavi se

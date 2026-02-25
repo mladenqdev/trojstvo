@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
+import { useAnalytics } from '../hooks/useAnalytics'
 import PostCard from '../components/posts/PostCard'
 
 const POSTS_PER_PAGE = 10
 
 export default function FavoritesPage() {
   const { user } = useAuth()
+  const { trackEvent } = useAnalytics()
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -290,7 +292,10 @@ export default function FavoritesPage() {
         <div className="relative">
           <select
             value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value)}
+            onChange={(e) => {
+              trackEvent('sort_change', { direction: e.target.value, page: 'favorites' })
+              setSortOrder(e.target.value)
+            }}
             className="appearance-none pl-3 pr-8 py-2 bg-dark-card border border-dark-border rounded-lg
                      text-white text-base sm:text-sm focus:border-gray-500 focus:outline-none cursor-pointer"
           >
@@ -325,7 +330,10 @@ export default function FavoritesPage() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              if (e.target.value.trim()) trackEvent('search', { query: e.target.value.trim(), page: 'favorites' })
+            }}
             placeholder="Pretraži omiljene..."
             className="w-full pl-10 pr-10 py-2 bg-dark-card border border-dark-border rounded-lg
                      text-white text-base placeholder-gray-500 focus:border-gray-500

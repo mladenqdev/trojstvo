@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import AuthorCard from './AuthorCard'
 
 export default function AuthorList({ onEdit, isAdmin }) {
+  const { trackEvent } = useAnalytics()
   const [authors, setAuthors] = useState([])
   const [loading, setLoading] = useState(true)
   const [draggedAuthor, setDraggedAuthor] = useState(null)
@@ -78,6 +80,7 @@ export default function AuthorList({ onEdit, isAdmin }) {
       return
     }
 
+    trackEvent('author_reorder')
     const targetRank = targetAuthor.rank
     const sourceRank = draggedAuthor.rank
 

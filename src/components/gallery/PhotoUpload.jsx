@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import { compressImage, createThumbnail, validateMedia, isVideoFile, createVideoThumbnail } from '../../lib/imageCompression'
 
 export default function PhotoUpload({ onSuccess }) {
   const { user } = useAuth()
+  const { trackEvent } = useAnalytics()
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
   const [mediaType, setMediaType] = useState('image')
@@ -104,6 +106,8 @@ export default function PhotoUpload({ onSuccess }) {
       })
 
       if (dbError) throw dbError
+
+      trackEvent('photo_upload', { media_type: mediaType })
 
       // Cleanup preview URL
       if (preview) URL.revokeObjectURL(preview)

@@ -2,11 +2,13 @@ import { useState, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { useAnalytics } from "../../hooks/useAnalytics";
 import { ALLOWED_USERS } from "../../lib/users";
 
 export default function CommentForm({ postId }) {
   const { user } = useAuth();
   const { addToast } = useToast();
+  const { trackEvent } = useAnalytics();
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
   const [showMentions, setShowMentions] = useState(false);
@@ -68,6 +70,7 @@ export default function CommentForm({ postId }) {
       }
     }
 
+    trackEvent('comment_create', { post_id: postId });
     setContent("");
     setLoading(false);
   };

@@ -3,11 +3,13 @@ import { format } from 'date-fns'
 import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import { supabase } from '../../lib/supabase'
 
 export default function PhotoModal({ photo, photoUrl, onClose }) {
   const { isAdmin } = useAuth()
   const { addToast } = useToast()
+  const { trackEvent } = useAnalytics()
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
 
@@ -53,6 +55,7 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
       return
     }
 
+    trackEvent('photo_delete', { photo_id: photo.id })
     addToast(isVideo ? 'Video obrisan' : 'Fotografija obrisana', 'success')
     onClose()
   }

@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import { getYouTubeEmbedUrl, getYouTubeThumbnail, extractYouTubeId } from '../../lib/youtube'
 
-export default function YouTubePreview({ url }) {
+export default function YouTubePreview({ url, title }) {
+  const { trackEvent } = useAnalytics()
   const [showEmbed, setShowEmbed] = useState(false)
   const [embedError, setEmbedError] = useState(false)
   const videoId = extractYouTubeId(url)
@@ -45,7 +47,10 @@ export default function YouTubePreview({ url }) {
 
   return (
     <button
-      onClick={() => setShowEmbed(true)}
+      onClick={() => {
+        trackEvent('youtube_play', { video_url: url, title: title || '' })
+        setShowEmbed(true)
+      }}
       className="relative w-full aspect-video bg-black group cursor-pointer"
     >
       <img

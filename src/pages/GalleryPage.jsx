@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useAnalytics } from '../hooks/useAnalytics'
 import PhotoGrid from '../components/gallery/PhotoGrid'
 import PhotoUpload from '../components/gallery/PhotoUpload'
 
 export default function GalleryPage() {
+  const { trackEvent } = useAnalytics()
   const [showUpload, setShowUpload] = useState(false)
   const [sortOrder, setSortOrder] = useState('oldest')
 
@@ -12,7 +14,10 @@ export default function GalleryPage() {
         <div className="relative">
           <select
             value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value)}
+            onChange={(e) => {
+              trackEvent('sort_change', { direction: e.target.value, page: 'gallery' })
+              setSortOrder(e.target.value)
+            }}
             className="appearance-none pl-3 pr-8 py-2 bg-dark-card border border-dark-border rounded-lg
                      text-white text-base sm:text-sm focus:border-gray-500 focus:outline-none cursor-pointer"
           >

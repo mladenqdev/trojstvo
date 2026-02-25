@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useAnalytics } from '../hooks/useAnalytics'
 import PostList from '../components/posts/PostList'
 import PostForm from '../components/posts/PostForm'
 
 export default function HomePage() {
+  const { trackEvent } = useAnalytics()
   const [searchParams, setSearchParams] = useSearchParams()
   const [showForm, setShowForm] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -28,7 +30,10 @@ export default function HomePage() {
           <div className="relative">
             <select
               value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
+              onChange={(e) => {
+                trackEvent('sort_change', { direction: e.target.value, page: 'home' })
+                setSortOrder(e.target.value)
+              }}
               className="appearance-none pl-3 pr-8 py-2 bg-dark-card border border-dark-border rounded-lg
                        text-white text-base sm:text-sm focus:border-gray-500 focus:outline-none cursor-pointer"
             >
@@ -70,7 +75,10 @@ export default function HomePage() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              if (e.target.value.trim()) trackEvent('search', { query: e.target.value.trim(), page: 'home' })
+            }}
             placeholder="Pretraži objave..."
             className="w-full pl-10 pr-10 py-2 bg-dark-card border border-dark-border rounded-lg
                      text-white text-base placeholder-gray-500 focus:border-gray-500

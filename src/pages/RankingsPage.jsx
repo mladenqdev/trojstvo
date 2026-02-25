@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
+import { useAnalytics } from "../hooks/useAnalytics";
 import { exportRankingsToHtml } from "../lib/exportRankings";
 import AuthorList from "../components/rankings/AuthorList";
 import AuthorForm from "../components/rankings/AuthorForm";
@@ -9,6 +10,7 @@ import PlaylistModal from "../components/rankings/PlaylistModal";
 
 export default function RankingsPage() {
   const { isAdmin } = useAuth();
+  const { trackEvent } = useAnalytics();
   const [showForm, setShowForm] = useState(false);
   const [editingAuthor, setEditingAuthor] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -49,6 +51,7 @@ export default function RankingsPage() {
   };
 
   const handleExport = async () => {
+    trackEvent('export_rankings');
     setExporting(true);
     try {
       await exportRankingsToHtml();

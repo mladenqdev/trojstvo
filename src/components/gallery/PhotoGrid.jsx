@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useAnalytics } from '../../hooks/useAnalytics'
 import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
 import PhotoModal from './PhotoModal'
 
 const PHOTOS_PER_PAGE = 18
 
 export default function PhotoGrid({ sortOrder = 'oldest' }) {
+  const { trackEvent } = useAnalytics()
   const [photos, setPhotos] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -118,7 +120,10 @@ export default function PhotoGrid({ sortOrder = 'oldest' }) {
           <button
             key={photo.id}
             ref={index === photos.length - 1 ? lastPhotoRef : null}
-            onClick={() => setSelectedPhoto(photo)}
+            onClick={() => {
+              trackEvent('photo_view', { media_type: photo.media_type || 'image' })
+              setSelectedPhoto(photo)
+            }}
             className="aspect-square bg-dark-card rounded-lg overflow-hidden group relative"
           >
             <img
