@@ -5,6 +5,15 @@ import {
   createYouTubePlaylist,
 } from "../../lib/youtube";
 
+function pesmaText(count) {
+  const lastTwo = count % 100;
+  if (lastTwo >= 11 && lastTwo <= 19) return "pesama";
+  const last = count % 10;
+  if (last === 1) return "pesma";
+  if (last >= 2 && last <= 4) return "pesme";
+  return "pesama";
+}
+
 export default function PlaylistModal({ authors, onClose }) {
   // Disable body scroll when modal is open
   useEffect(() => {
@@ -214,7 +223,7 @@ export default function PlaylistModal({ authors, onClose }) {
                       />
                       <span className="text-white flex-1">{author.name}</span>
                       <span className="text-gray-500 text-sm">
-                        {songCount} {songCount === 1 ? "pesma" : "pesama"}
+                        {songCount} {pesmaText(songCount)}
                       </span>
                     </label>
                   );
@@ -228,7 +237,7 @@ export default function PlaylistModal({ authors, onClose }) {
               )}
               <div className="flex justify-between items-center">
                 <span className="text-sm text-gray-400">
-                  {selectedCount} autora, {totalSongs} pesama
+                  {selectedCount} autora, {totalSongs} {pesmaText(totalSongs)}
                 </span>
                 <button
                   onClick={handleCollectVideos}
@@ -270,11 +279,7 @@ export default function PlaylistModal({ authors, onClose }) {
             <div className="text-center text-white">
               <p className="text-2xl font-bold">{videoIds.length}</p>
               <p className="text-gray-400">
-                {videoIds.length >= 10 && videoIds.length <= 20
-                  ? "pesama spremno"
-                  : videoIds.length % 10 === 1
-                    ? "pesma spremna"
-                    : "pesme spremne"}
+{pesmaText(videoIds.length)} spremno
               </p>
             </div>
 
