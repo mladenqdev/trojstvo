@@ -29,6 +29,7 @@ keep-supabase-alive:
 # Weekly database backup via pg_dump
 backup-database:
   stage: backup
+  needs: []
   image: postgres:16-alpine
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
