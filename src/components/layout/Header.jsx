@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePresence } from "../../context/PresenceContext";
 import { useAnalytics } from "../../hooks/useAnalytics";
@@ -9,6 +9,8 @@ export default function Header() {
   const { user, logout } = useAuth();
   const { getOnlineUserNames } = usePresence();
   const { trackEvent } = useAnalytics();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const onlineNames = getOnlineUserNames();
 
@@ -17,10 +19,19 @@ export default function Header() {
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="flex items-center justify-between h-14">
           <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                if (location.pathname === '/') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                } else {
+                  navigate('/')
+                }
+              }}
+              className="flex items-center gap-2"
+            >
               <img src="/logo.png" alt="Trojstvo" className="h-8 w-8" />
               <h1 className="text-xl font-bold text-white">Trojstvo</h1>
-            </Link>
+            </button>
 
             {/* Online status indicators */}
             <div className="hidden sm:flex items-center gap-2 ml-4 pl-4 border-l border-dark-border">

@@ -81,15 +81,33 @@ export default function DiscussionThread() {
     e.preventDefault()
     if (!content.trim()) return
 
-    const { error } = await supabase.from('author_comments').insert({
+    const { data: newComment, error } = await supabase.from('author_comments').insert({
       user_id: user.id,
       content: content.trim(),
-    })
+    }).select().single()
 
     if (error) {
       addToast('Greška pri slanju komentara', 'error')
     } else {
       setContent('')
+
+      // Notify other users
+      const { data: otherUsers } = await supabase
+        .from('users')
+        .select('id')
+        .neq('id', user.id)
+
+      if (otherUsers && otherUsers.length > 0) {
+        await supabase.from('notifications').insert(
+          otherUsers.map(u => ({
+            user_id: u.id,
+            type: 'comment',
+            reference_id: newComment.id,
+            reference_type: 'comment',
+            from_user_id: user.id,
+          }))
+        )
+      }
     }
   }
 

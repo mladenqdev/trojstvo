@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import AuthorCard from './AuthorCard'
 
-export default function AuthorList({ onEdit, isAdmin }) {
+export default function AuthorList({ onEdit, isAdmin, onLoaded }) {
   const { trackEvent } = useAnalytics()
   const [authors, setAuthors] = useState([])
   const [loading, setLoading] = useState(true)
@@ -24,6 +24,7 @@ export default function AuthorList({ onEdit, isAdmin }) {
         setAuthors(data || [])
       }
       setLoading(false)
+      onLoaded?.()
     }
 
     // Debounced fetch to avoid multiple rapid refetches

@@ -31,6 +31,8 @@ export default function NotificationBell() {
     // Navigate based on notification type
     if (notification.reference_type === 'post') {
       navigate(`/?post=${notification.reference_id}`)
+    } else if (notification.reference_type === 'comment') {
+      navigate('/rankings?scroll=discussion')
     } else if (notification.reference_type === 'chat') {
       // Open chat popup - we'd need a global state for this
     }
@@ -45,7 +47,7 @@ export default function NotificationBell() {
       case 'new_post':
         return `${name} je objavio/la novu objavu`
       case 'comment':
-        return `${name} je komentarisao tvoju objavu`
+        return `${name} je ostavio komentar na večnoj listi`
       case 'reaction':
         return `${name} je reagovao na tvoj komentar`
       case 'mention':

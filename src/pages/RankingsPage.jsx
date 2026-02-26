@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAnalytics } from "../hooks/useAnalytics";
 import { exportRankingsToHtml } from "../lib/exportRankings";
@@ -17,6 +18,36 @@ export default function RankingsPage() {
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [authors, setAuthors] = useState([]);
   const formRef = useRef(null);
+  const discussionRef = useRef(null);
+  const scrollToDiscussionRef = useRef(false);
+  const authorsLoadedRef = useRef(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Check if we need to scroll to discussion (from notification click)
+  useEffect(() => {
+    if (searchParams.get('scroll') === 'discussion') {
+      setSearchParams({}, { replace: true })
+      if (authorsLoadedRef.current) {
+        // Already on the page, scroll directly
+        setTimeout(() => {
+          discussionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 100)
+      } else {
+        // First load, wait for authors
+        scrollToDiscussionRef.current = true
+      }
+    }
+  }, [searchParams, setSearchParams])
+
+  const handleAuthorsLoaded = () => {
+    authorsLoadedRef.current = true
+    if (scrollToDiscussionRef.current) {
+      scrollToDiscussionRef.current = false
+      setTimeout(() => {
+        discussionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 100)
+    }
+  }
 
   // Fetch authors for playlist modal
   useEffect(() => {
@@ -127,7 +158,7 @@ export default function RankingsPage() {
         </button>
       </div>
 
-      <AuthorList onEdit={isAdmin ? handleEdit : undefined} isAdmin={isAdmin} />
+      <AuthorList onEdit={isAdmin ? handleEdit : undefined} isAdmin={isAdmin} onLoaded={handleAuthorsLoaded} />
 
       {isAdmin && (
         <>
@@ -146,7 +177,7 @@ export default function RankingsPage() {
         </>
       )}
 
-      <div className="pt-6 border-t border-dark-border">
+      <div ref={discussionRef} className="pt-6 border-t border-dark-border">
         <h2 className="text-xl font-semibold text-white mb-4">Diskusija</h2>
         <DiscussionThread />
       </div>
