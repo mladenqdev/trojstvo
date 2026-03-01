@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import Comment from '../comments/Comment'
 import CommentForm from '../comments/CommentForm'
 
-export default function CommentSection({ postId, onCommentDeleted, onCountSync }) {
+export default function CommentSection({ postId, postUserId, onCommentDeleted, onCountSync }) {
   const [comments, setComments] = useState([])
   const [loading, setLoading] = useState(true)
   const commentsRef = useRef([])
@@ -115,7 +115,7 @@ export default function CommentSection({ postId, onCommentDeleted, onCountSync }
           ))}
         </div>
       )}
-      <CommentForm postId={postId} />
+      <CommentForm postId={postId} postUserId={postUserId} />
     </div>
   )
 }

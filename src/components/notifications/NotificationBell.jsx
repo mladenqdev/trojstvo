@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNotifications } from '../../context/NotificationContext'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import { useNavigate } from 'react-router-dom'
+import { supabase } from '../../lib/supabase'
 import { formatDistanceToNow } from 'date-fns'
 import { sr } from 'date-fns/locale'
 
@@ -29,12 +30,33 @@ export default function NotificationBell() {
     await markAsRead(notification.id)
 
     // Navigate based on notification type
-    if (notification.reference_type === 'post') {
-      navigate(`/?post=${notification.reference_id}`)
-    } else if (notification.reference_type === 'comment') {
-      navigate('/rankings?scroll=discussion')
-    } else if (notification.reference_type === 'chat') {
-      // Open chat popup - we'd need a global state for this
+    switch (notification.type) {
+      case 'new_post':
+      case 'mention':
+        navigate(`/?post=${notification.reference_id}`)
+        break
+      case 'comment':
+        if (notification.reference_type === 'post') {
+          navigate(`/?post=${notification.reference_id}&comments=open`)
+        } else {
+          navigate('/rankings?scroll=discussion')
+        }
+        break
+      case 'reaction': {
+        // reference_id is a comment ID — need to find its post_id
+        const { data: comment } = await supabase
+          .from('comments')
+          .select('post_id')
+          .eq('id', notification.reference_id)
+          .single()
+        if (comment) {
+          navigate(`/?post=${comment.post_id}&comments=open`)
+        }
+        break
+      }
+      case 'chat_mention':
+        // Open chat popup - would need global state
+        break
     }
 
     setIsOpen(false)
@@ -47,7 +69,9 @@ export default function NotificationBell() {
       case 'new_post':
         return `${name} je objavio/la novu objavu`
       case 'comment':
-        return `${name} je ostavio komentar na večnoj listi`
+        return notification.reference_type === 'post'
+          ? `${name} je komentarisao tvoju objavu`
+          : `${name} je ostavio komentar na večnoj listi`
       case 'reaction':
         return `${name} je reagovao na tvoj komentar`
       case 'mention':

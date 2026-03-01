@@ -5,7 +5,7 @@ import { useToast } from "../../context/ToastContext";
 import { useAnalytics } from "../../hooks/useAnalytics";
 import { ALLOWED_USERS } from "../../lib/users";
 
-export default function CommentForm({ postId }) {
+export default function CommentForm({ postId, postUserId }) {
   const { user } = useAuth();
   const { addToast } = useToast();
   const { trackEvent } = useAnalytics();
@@ -67,6 +67,27 @@ export default function CommentForm({ postId }) {
             source_id: commentData.id,
           });
         }
+      }
+    }
+
+    // Notify post author (if not self and not already mentioned)
+    const mentionedNames = mentions.map(m => m.slice(1).toLowerCase());
+    if (postUserId && postUserId !== user.id) {
+      // Check if post author was already mentioned (to avoid double notification)
+      const { data: postAuthor } = await supabase
+        .from('users')
+        .select('name')
+        .eq('id', postUserId)
+        .single();
+
+      if (postAuthor && !mentionedNames.includes(postAuthor.name)) {
+        await supabase.from('notifications').insert({
+          user_id: postUserId,
+          type: 'comment',
+          reference_id: postId,
+          reference_type: 'post',
+          from_user_id: user.id,
+        });
       }
     }
 

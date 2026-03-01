@@ -8,7 +8,7 @@ import { useAnalytics } from '../../hooks/useAnalytics'
 import YouTubePreview from './YouTubePreview'
 import CommentSection from './CommentSection'
 
-export default function PostCard({ post, initialFavorite = null, onUnfavorite = null }) {
+export default function PostCard({ post, initialFavorite = null, onUnfavorite = null, initialShowComments = false }) {
   const { user, isAdmin } = useAuth()
   const { addToast } = useToast()
   const { trackEvent } = useAnalytics()
@@ -16,7 +16,12 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
   const [editTitle, setEditTitle] = useState(post.youtube_title || '')
   const [editContent, setEditContent] = useState(post.content || '')
   const [editYoutubeUrl, setEditYoutubeUrl] = useState(post.youtube_url || '')
-  const [showComments, setShowComments] = useState(false)
+  const [showComments, setShowComments] = useState(initialShowComments)
+
+  // Open comments when navigated from notification
+  useEffect(() => {
+    if (initialShowComments) setShowComments(true)
+  }, [initialShowComments])
   const [editingTimestamp, setEditingTimestamp] = useState(false)
   const [newTimestamp, setNewTimestamp] = useState('')
   const [isFavorite, setIsFavorite] = useState(initialFavorite ?? false)
@@ -288,6 +293,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
       {showComments && (
         <CommentSection
           postId={post.id}
+          postUserId={post.user_id}
           onCommentDeleted={() => setCountAdjustment(prev => prev - 1)}
           onCountSync={(actualCount) => setCountAdjustment(actualCount - parentCount)}
         />

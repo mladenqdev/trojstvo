@@ -11,16 +11,26 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
   const [targetPostId, setTargetPostId] = useState(null)
+  const [openCommentsForPost, setOpenCommentsForPost] = useState(null)
 
   // Handle ?post= query parameter for notification navigation
   useEffect(() => {
     const postId = searchParams.get('post')
     if (postId) {
       setTargetPostId(postId)
+      if (searchParams.get('comments') === 'open') {
+        setOpenCommentsForPost(postId)
+      }
       // Clear the query param from URL after reading it
       setSearchParams({}, { replace: true })
     }
   }, [searchParams, setSearchParams])
+
+  const handleTargetPostHandled = () => {
+    setTargetPostId(null)
+    // Delay clearing openCommentsForPost so PostCard has time to react
+    setTimeout(() => setOpenCommentsForPost(null), 500)
+  }
 
   return (
     <div className="space-y-6">
@@ -105,7 +115,8 @@ export default function HomePage() {
         searchQuery={searchQuery}
         sortOrder={sortOrder}
         targetPostId={targetPostId}
-        onTargetPostHandled={() => setTargetPostId(null)}
+        openCommentsForPost={openCommentsForPost}
+        onTargetPostHandled={handleTargetPostHandled}
       />
     </div>
   )

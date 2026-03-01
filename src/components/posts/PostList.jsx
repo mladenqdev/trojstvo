@@ -5,7 +5,7 @@ import PostCard from './PostCard'
 
 const POSTS_PER_PAGE = 10
 
-export default function PostList({ searchQuery = '', sortOrder = 'newest', targetPostId = null, onTargetPostHandled }) {
+export default function PostList({ searchQuery = '', sortOrder = 'newest', targetPostId = null, openCommentsForPost = null, onTargetPostHandled }) {
   const { user } = useAuth()
   const [posts, setPosts] = useState([])
   const [favorites, setFavorites] = useState(new Set())
@@ -341,7 +341,7 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
               : ''
           }`}
         >
-          <PostCard post={post} initialFavorite={favorites.has(post.id)} />
+          <PostCard post={post} initialFavorite={favorites.has(post.id)} initialShowComments={openCommentsForPost === post.id} />
         </div>
       ))}
       {loadingMore && (
