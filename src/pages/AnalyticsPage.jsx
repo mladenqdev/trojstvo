@@ -59,8 +59,23 @@ function StatCard({ label, value, sub }) {
   )
 }
 
-function Bar({ label, value, max, color = 'bg-white' }) {
+function Bar({ label, value, max, color = 'bg-white', fullWidthLabel = false }) {
   const pct = max > 0 ? (value / max) * 100 : 0
+
+  if (fullWidthLabel) {
+    return (
+      <div className="space-y-1">
+        <div className="flex justify-between">
+          <span className="text-sm text-gray-300 capitalize">{label}</span>
+          <span className="text-sm text-gray-400">{value}</span>
+        </div>
+        <div className="bg-dark-border rounded-full h-3 overflow-hidden">
+          <div className={`${color} h-3 rounded-full transition-all`} style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex items-center gap-3">
       <span className="text-sm text-gray-300 w-24 truncate capitalize">{label}</span>
@@ -191,6 +206,11 @@ export default function AnalyticsPage() {
 
       if (e.event_type === 'song_click' && e.event_data?.song_name) {
         const key = `${e.event_data.author_name} - ${e.event_data.song_name}`
+        songClicks[key] = (songClicks[key] || 0) + 1
+      }
+
+      if (e.event_type === 'youtube_play' && e.event_data?.title) {
+        const key = e.event_data.title
         songClicks[key] = (songClicks[key] || 0) + 1
       }
 
@@ -407,7 +427,7 @@ export default function AnalyticsPage() {
           <h2 className="text-sm font-semibold text-white mb-4">Najslušanije pesme</h2>
           <div className="space-y-2">
             {sortedSongs.map(([song, count]) => (
-              <Bar key={song} label={song} value={count} max={maxSongClicks} />
+              <Bar key={song} label={song} value={count} max={maxSongClicks} fullWidthLabel />
             ))}
           </div>
         </section>
