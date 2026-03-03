@@ -175,6 +175,21 @@ export default function AnalyticsPage() {
     const sessions = rawData.sessions.filter(s => !excludedUsers.has(s.user?.name || 'unknown'))
     const events = rawData.events.filter(e => !excludedUsers.has(e.user?.name || 'unknown'))
 
+    // Session locations (most recent first)
+    const sessionLocations = sessions
+      .filter(s => s.city || s.country || s.ip)
+      .sort((a, b) => new Date(b.started_at) - new Date(a.started_at))
+      .slice(0, 30)
+      .map(s => ({
+        id: s.id,
+        user: s.user?.name || '?',
+        city: s.city,
+        country: s.country,
+        region: s.region,
+        ip: s.ip,
+        time: s.started_at,
+      }))
+
     const userSessions = {}
     const userEvents = {}
     const userDurations = {}
@@ -246,6 +261,7 @@ export default function AnalyticsPage() {
       hourGrid,
       songClicks,
       recent,
+      sessionLocations,
       totalSessions: sessions.length,
       totalEvents: events.length,
     }
@@ -378,6 +394,39 @@ export default function AnalyticsPage() {
           />
         ))}
       </div>
+
+      {/* Session locations */}
+      {stats.sessionLocations.length > 0 && (
+        <section className="bg-dark-card border border-dark-border rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-white mb-4">Lokacije sesija</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-gray-500 text-xs uppercase border-b border-dark-border">
+                  <th className="text-left py-2 pr-3">Korisnik</th>
+                  <th className="text-left py-2 pr-3">Lokacija</th>
+                  <th className="text-left py-2 pr-3">IP</th>
+                  <th className="text-left py-2">Vreme</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.sessionLocations.map(s => (
+                  <tr key={s.id} className="border-b border-dark-border last:border-0">
+                    <td className="py-2 pr-3 text-white capitalize font-medium">{s.user}</td>
+                    <td className="py-2 pr-3 text-gray-300">
+                      {[s.city, s.country].filter(Boolean).join(', ') || '—'}
+                    </td>
+                    <td className="py-2 pr-3 text-gray-500 font-mono text-xs">{s.ip || '—'}</td>
+                    <td className="py-2 text-gray-500 whitespace-nowrap">
+                      {new Date(s.time).toLocaleString('sr-RS', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Visit frequency */}
       <section className="bg-dark-card border border-dark-border rounded-lg p-4">

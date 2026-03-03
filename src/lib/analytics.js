@@ -28,9 +28,21 @@ export async function startSession(userId) {
   lastHeartbeatTime = Date.now()
 
   try {
+    // Fetch geolocation (fire-and-forget style — don't block session creation)
+    let geo = {}
+    try {
+      const res = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(3000) })
+      if (res.ok) {
+        const data = await res.json()
+        geo = { ip: data.ip, city: data.city, country: data.country_name, region: data.region }
+      }
+    } catch {
+      // Geolocation failed — continue without it
+    }
+
     const { data, error } = await supabase
       .from('analytics_sessions')
-      .insert({ user_id: userId })
+      .insert({ user_id: userId, ...geo })
       .select('id')
       .single()
 
