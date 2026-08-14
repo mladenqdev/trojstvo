@@ -31,7 +31,7 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
       .eq('id', photo.id)
 
     if (error) {
-      addToast('Greška pri čuvanju datuma', 'error')
+      addToast('Грешка при чувању датума', 'error')
     } else {
       setEditingTimestamp(false)
     }
@@ -40,7 +40,7 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
   const isVideo = photo.media_type === 'video'
 
   const handleDelete = async () => {
-    if (!confirm(isVideo ? 'Da li si siguran/na da želiš da obrišeš ovaj video?' : 'Da li si siguran/na da želiš da obrišeš ovu fotografiju?')) return
+    if (!confirm(isVideo ? 'Да ли си сигуран/на да желиш да обришеш овај видео?' : 'Да ли си сигуран/на да желиш да обришеш ову фотографију?')) return
 
     // Delete from storage
     await supabase.storage.from('photos').remove([photo.storage_path])
@@ -51,12 +51,12 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
     // Delete from database
     const { error } = await supabase.from('photos').delete().eq('id', photo.id)
     if (error) {
-      addToast('Greška pri brisanju', 'error')
+      addToast('Грешка при брисању', 'error')
       return
     }
 
     trackEvent('photo_delete', { photo_id: photo.id })
-    addToast(isVideo ? 'Video obrisan' : 'Fotografija obrisana', 'success')
+    addToast(isVideo ? 'Видео обрисан' : 'Фотографија обрисана', 'success')
     onClose()
   }
 
@@ -110,13 +110,13 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
                 onClick={handleTimestampSave}
                 className="text-accent-success"
               >
-                Sačuvaj
+                Сачувај
               </button>
               <button
                 onClick={() => setEditingTimestamp(false)}
                 className="text-gray-400"
               >
-                Otkaži
+                Откажи
               </button>
             </div>
           ) : (
@@ -133,7 +133,7 @@ export default function PhotoModal({ photo, photoUrl, onClose }) {
               onClick={handleDelete}
               className="text-accent-danger hover:text-red-400"
             >
-              Obriši
+              Обриши
             </button>
           )}
         </div>

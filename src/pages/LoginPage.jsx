@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
@@ -11,8 +11,7 @@ export default function LoginPage() {
 
   // Redirect if already logged in
   if (user) {
-    navigate("/", { replace: true });
-    return null;
+    return <Navigate to="/" replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -60,7 +59,7 @@ export default function LoginPage() {
       {/* Content */}
       <div className="w-full max-w-sm relative z-10">
         <div className="text-center mb-6">
-          <h1 className="text-4xl font-bold text-white mb-2">Trojstvo</h1>
+          <h1 className="text-4xl font-bold text-white mb-2">Тројство</h1>
         </div>
 
         <div className="bg-dark-card/80 backdrop-blur-sm rounded-lg p-6 border border-dark-border/50">
@@ -70,14 +69,14 @@ export default function LoginPage() {
                 htmlFor="name"
                 className="block text-sm font-medium text-gray-300 mb-2"
               >
-                Tvoje ime
+                Твоје име
               </label>
               <input
                 type="text"
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Unesi ime..."
+                placeholder="Унеси име..."
                 className="w-full px-4 py-3 bg-dark-bg border border-dark-border rounded-lg
                          text-white text-base placeholder-gray-500 focus:border-gray-500
                          focus:ring-1 focus:ring-gray-500 transition-colors"
@@ -94,25 +93,29 @@ export default function LoginPage() {
                        text-black font-medium rounded-lg transition-colors
                        disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Prijava..." : "Prijavi se"}
+              {loading ? "Пријава..." : "Пријави се"}
             </button>
           </form>
 
           <div className="mt-6">
             <p className="text-center text-gray-500 text-sm mb-3">
-              Ili izaberi:
+              Или изабери:
             </p>
             <div className="flex gap-2">
-              {["Mladen", "Bogdan", "Dragan"].map((userName) => (
+              {[
+                { label: "Младен", value: "mladen" },
+                { label: "Богдан", value: "bogdan" },
+                { label: "Драган", value: "dragan" },
+              ].map(({ label, value }) => (
                 <button
-                  key={userName}
-                  onClick={() => handleQuickLogin(userName)}
+                  key={value}
+                  onClick={() => handleQuickLogin(value)}
                   disabled={loading}
                   className="flex-1 py-2 bg-dark-hover hover:bg-dark-border
                            text-gray-300 text-sm rounded-lg transition-colors
                            disabled:opacity-50"
                 >
-                  {userName}
+                  {label}
                 </button>
               ))}
             </div>

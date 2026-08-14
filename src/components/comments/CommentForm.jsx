@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useAnalytics } from "../../hooks/useAnalytics";
 import { ALLOWED_USERS } from "../../lib/users";
+import { extractMentions } from "../../lib/mentions";
 
 export default function CommentForm({ postId, postUserId }) {
   const { user } = useAuth();
@@ -33,62 +34,57 @@ export default function CommentForm({ postId, postUserId }) {
       .single();
 
     if (error) {
-      addToast("Greška pri slanju komentara", "error");
+      addToast("Грешка при слању коментара", "error");
       setLoading(false);
       return;
     }
 
-    // Handle mentions - create notifications
-    const mentions = content.match(/@(\w+)/g) || [];
-    for (const mention of mentions) {
-      const mentionedName = mention.slice(1).toLowerCase();
-      if (mentionedName !== user.name) {
-        // Get mentioned user's ID
-        const { data: mentionedUser } = await supabase
-          .from("users")
-          .select("id")
-          .eq("name", mentionedName)
-          .single();
+    // Handle mentions - create notifications (single users fetch, batched inserts)
+    const mentionedNames = extractMentions(content).filter(
+      (name) => name !== user.name
+    );
 
-        if (mentionedUser) {
-          // Create notification
-          await supabase.from("notifications").insert({
-            user_id: mentionedUser.id,
-            type: "mention",
-            reference_id: postId,
-            reference_type: "post",
-            from_user_id: user.id,
-          });
+    const { data: allUsers } = await supabase.from("users").select("id, name");
+    const usersByName = new Map((allUsers || []).map((u) => [u.name, u]));
 
-          // Create mention record
-          await supabase.from("mentions").insert({
-            user_id: mentionedUser.id,
-            source_type: "comment",
-            source_id: commentData.id,
-          });
-        }
-      }
-    }
+    const mentionedUsers = [...new Set(mentionedNames)]
+      .map((name) => usersByName.get(name))
+      .filter(Boolean);
+
+    const notifications = mentionedUsers.map((u) => ({
+      user_id: u.id,
+      type: "mention",
+      reference_id: postId,
+      reference_type: "post",
+      from_user_id: user.id,
+    }));
 
     // Notify post author (if not self and not already mentioned)
-    const mentionedNames = mentions.map(m => m.slice(1).toLowerCase());
     if (postUserId && postUserId !== user.id) {
-      // Check if post author was already mentioned (to avoid double notification)
-      const { data: postAuthor } = await supabase
-        .from('users')
-        .select('name')
-        .eq('id', postUserId)
-        .single();
-
+      const postAuthor = (allUsers || []).find((u) => u.id === postUserId);
       if (postAuthor && !mentionedNames.includes(postAuthor.name)) {
-        await supabase.from('notifications').insert({
+        notifications.push({
           user_id: postUserId,
-          type: 'comment',
+          type: "comment",
           reference_id: postId,
-          reference_type: 'post',
+          reference_type: "post",
           from_user_id: user.id,
         });
       }
+    }
+
+    if (notifications.length > 0) {
+      await supabase.from("notifications").insert(notifications);
+    }
+
+    if (mentionedUsers.length > 0) {
+      await supabase.from("mentions").insert(
+        mentionedUsers.map((u) => ({
+          user_id: u.id,
+          source_type: "comment",
+          source_id: commentData.id,
+        }))
+      );
     }
 
     trackEvent('comment_create', { post_id: postId });
@@ -152,7 +148,7 @@ export default function CommentForm({ postId, postUserId }) {
           value={content}
           onChange={handleInputChange}
           disabled={loading}
-          placeholder="Komentar... (koristi @ za tagovanje)"
+          placeholder="Коментар... (користи @ за таговање)"
           className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
                    text-white text-base placeholder-gray-500 focus:border-gray-500
                    focus:outline-none disabled:opacity-50"
@@ -165,7 +161,7 @@ export default function CommentForm({ postId, postUserId }) {
                    text-black text-sm rounded-lg transition-colors
                    disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "..." : "Pošalji"}
+          {loading ? "..." : "Пошаљи"}
         </button>
       </form>
     </div>

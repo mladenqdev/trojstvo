@@ -1,8 +1,16 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { displayName } from '../../lib/users'
+import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
 import ChatMessage from '../chat/ChatMessage'
 import ChatInput from '../chat/ChatInput'
+
+const CHAT_MESSAGE_SELECT = `
+  *,
+  user:users(name, avatar_url),
+  reactions:chat_reactions(id, emoji, user_id)
+`
 
 export default function ChatPopup() {
   const { user } = useAuth()
@@ -25,11 +33,7 @@ export default function ChatPopup() {
       setLoading(true)
       const { data, error } = await supabase
         .from('chat_messages')
-        .select(`
-          *,
-          user:users(name, avatar_url),
-          reactions:chat_reactions(id, emoji, user_id)
-        `)
+        .select(CHAT_MESSAGE_SELECT)
         .order('created_at', { ascending: true })
         .limit(100)
 
@@ -45,43 +49,26 @@ export default function ChatPopup() {
   }, [isOpen])
 
   // Subscribe to new messages
-  useEffect(() => {
-    const channel = supabase
-      .channel('chat')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'chat_messages',
-        },
-        async (payload) => {
-          // Fetch the complete message with user info
-          const { data } = await supabase
-            .from('chat_messages')
-            .select(`
-              *,
-              user:users(name, avatar_url),
-              reactions:chat_reactions(id, emoji, user_id)
-            `)
-            .eq('id', payload.new.id)
-            .single()
+  useSupabaseSubscription('chat', {
+    table: 'chat_messages',
+    event: 'INSERT',
+    onInsert: async (row) => {
+      // Fetch the complete message with user info
+      const { data } = await supabase
+        .from('chat_messages')
+        .select(CHAT_MESSAGE_SELECT)
+        .eq('id', row.id)
+        .single()
 
-          if (data) {
-            setMessages(prev => [...prev, data])
+      if (data) {
+        setMessages(prev => [...prev, data])
 
-            // Increment unread if chat is closed and not our message
-            if (!isOpen && data.user_id !== user?.id) {
-              setUnreadCount(prev => prev + 1)
-            }
-          }
+        // Increment unread if chat is closed and not our message
+        if (!isOpen && data.user_id !== user?.id) {
+          setUnreadCount(prev => prev + 1)
         }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
+      }
+    },
   }, [isOpen, user?.id])
 
   // Subscribe to typing indicators
@@ -189,7 +176,7 @@ export default function ChatPopup() {
   }
 
   // Get typing users names
-  const typingNames = Object.values(typingUsers).map(u => u.name)
+  const typingNames = Object.values(typingUsers).map(u => displayName(u.name))
 
   return (
     <>
@@ -230,15 +217,15 @@ export default function ChatPopup() {
           className="fixed bottom-24 right-4 left-4 sm:left-auto sm:right-6 sm:w-[30rem] h-[70vh] sm:h-[70vh] sm:max-h-[40rem] bg-dark-card
                       border border-dark-border rounded-lg shadow-xl flex flex-col z-50">
           <div className="px-3 py-2 border-b border-dark-border">
-            <h3 className="font-semibold text-white">Chat</h3>
+            <h3 className="font-semibold text-white">Чет</h3>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {loading ? (
-              <div className="text-center text-gray-400 py-4">Učitavanje...</div>
+              <div className="text-center text-gray-400 py-4">Учитавање...</div>
             ) : messages.length === 0 ? (
               <div className="text-center text-gray-400 py-4">
-                Nema poruka. Budi prvi!
+                Нема порука. Буди први!
               </div>
             ) : (
               messages.map((message) => (
@@ -256,8 +243,8 @@ export default function ChatPopup() {
           {typingNames.length > 0 && (
             <div className="px-3 py-1.5 text-xs text-gray-400 italic border-t border-dark-border">
               {typingNames.length === 1
-                ? `${typingNames[0]} kuca...`
-                : `${typingNames.join(', ')} kucaju...`}
+                ? `${typingNames[0]} куца...`
+                : `${typingNames.join(', ')} куцају...`}
             </div>
           )}
 

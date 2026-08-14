@@ -2,7 +2,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePresence } from "../../context/PresenceContext";
 import { useAnalytics } from "../../hooks/useAnalytics";
-import { ALLOWED_USERS } from "../../lib/users";
+import { ALLOWED_USERS, displayName } from "../../lib/users";
 import NotificationBell from "../notifications/NotificationBell";
 
 export default function Header() {
@@ -29,8 +29,8 @@ export default function Header() {
               }}
               className="flex items-center gap-2"
             >
-              <img src="/logo.png" alt="Trojstvo" className="h-8 w-8" />
-              <h1 className="text-xl font-bold text-white">Trojstvo</h1>
+              <img src="/logo.png" alt="Тројство" className="h-8 w-8" />
+              <h1 className="text-xl font-bold text-white">Тројство</h1>
             </button>
 
             {/* Online status indicators */}
@@ -41,7 +41,7 @@ export default function Header() {
                   <div
                     key={name}
                     className="flex items-center gap-1.5"
-                    title={isOnline ? `${name} je online` : `${name} je offline`}
+                    title={isOnline ? `${displayName(name)} је онлајн` : `${displayName(name)} је офлајн`}
                   >
                     <span
                       className={`w-2 h-2 rounded-full ${
@@ -49,11 +49,11 @@ export default function Header() {
                       }`}
                     />
                     <span
-                      className={`text-xs capitalize ${
+                      className={`text-xs ${
                         isOnline ? 'text-gray-300' : 'text-gray-500'
                       }`}
                     >
-                      {name}
+                      {displayName(name)}
                     </span>
                   </div>
                 );
@@ -65,14 +65,14 @@ export default function Header() {
             <NotificationBell />
 
             <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-300 capitalize">
-                {user?.name}
+              <span className="text-sm text-gray-300">
+                {displayName(user?.name)}
               </span>
               <button
                 onClick={() => { trackEvent('logout'); logout(); }}
                 className="text-sm text-gray-400 hover:text-white transition-colors"
               >
-                Odjavi se
+                Одјави се
               </button>
             </div>
           </div>

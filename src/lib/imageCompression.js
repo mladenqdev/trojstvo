@@ -35,24 +35,6 @@ export async function createThumbnail(file) {
 }
 
 /**
- * Validate image file
- */
-export function validateImage(file) {
-  const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-  const maxSize = 10 * 1024 * 1024 // 10MB max before compression
-
-  if (!validTypes.includes(file.type)) {
-    return { valid: false, error: 'Nepodržan format slike. Koristi JPG, PNG, GIF ili WebP.' }
-  }
-
-  if (file.size > maxSize) {
-    return { valid: false, error: 'Slika je prevelika. Maksimalno 10MB.' }
-  }
-
-  return { valid: true }
-}
-
-/**
  * Validate media file (image or video)
  */
 export function validateMedia(file) {
@@ -65,25 +47,18 @@ export function validateMedia(file) {
   const isVideo = videoTypes.includes(file.type)
 
   if (!isImage && !isVideo) {
-    return { valid: false, error: 'Nepodržan format. Koristi JPG, PNG, GIF, WebP, MP4 ili WebM.' }
+    return { valid: false, error: 'Неподржан формат. Користи JPG, PNG, GIF, WebP, MP4 или WebM.' }
   }
 
   if (isImage && file.size > maxImageSize) {
-    return { valid: false, error: 'Slika je prevelika. Maksimalno 10MB.' }
+    return { valid: false, error: 'Слика је превелика. Максимално 10MB.' }
   }
 
   if (isVideo && file.size > maxVideoSize) {
-    return { valid: false, error: 'Video je prevelik. Maksimalno 25MB.' }
+    return { valid: false, error: 'Видео је превелик. Максимално 25MB.' }
   }
 
   return { valid: true, mediaType: isVideo ? 'video' : 'image' }
-}
-
-/**
- * Check if file is a video
- */
-export function isVideoFile(file) {
-  return file.type.startsWith('video/')
 }
 
 /**

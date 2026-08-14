@@ -109,12 +109,12 @@ function generateAuthorHtml(author, displayRank, imageBase64) {
         .split(/\n\n+/)
         .map((p) => `<p class="bio">${p.replace(/\n/g, "<br>")}</p>`)
         .join("")
-    : '<p class="no-bio">Nema biografije.</p>';
+    : '<p class="no-bio">Нема биографије.</p>';
 
   const songsHtml =
     songs.length > 0
       ? `
-      <h4>Obavezna lektira:</h4>
+      <h4>Обавезна лектира:</h4>
       <ul>
         ${songs
           .map((song) =>
@@ -170,12 +170,12 @@ function generateHtmlDocument(authors, date, imageMap) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Večna Lista - ${date}</title>
+  <title>Вечна Листа - ${date}</title>
   <style>${CSS_STYLES}</style>
 </head>
 <body>
-  <span class="export-date">Eksportovano: ${date}</span>
-  <h1>Večna Lista</h1>
+  <span class="export-date">Експортовано: ${date}</span>
+  <h1>Вечна Листа</h1>
   ${authorsHtml}
 </body>
 </html>`;
@@ -203,18 +203,25 @@ export async function exportRankingsToHtml(onProgress) {
 
   if (error) throw error;
 
-  // Convert all images to base64
+  // Convert all images to base64 (in parallel)
   const imageMap = new Map();
   const authorsWithImages = authors.filter((a) => a.image_url);
 
-  for (let i = 0; i < authorsWithImages.length; i++) {
-    const author = authorsWithImages[i];
-    const base64 = await imageToBase64(author.image_url);
+  let completed = 0;
+  const results = await Promise.all(
+    authorsWithImages.map(async (author) => {
+      const base64 = await imageToBase64(author.image_url);
+      completed++;
+      if (onProgress) {
+        onProgress(completed, authorsWithImages.length);
+      }
+      return { id: author.id, base64 };
+    }),
+  );
+
+  for (const { id, base64 } of results) {
     if (base64) {
-      imageMap.set(author.id, base64);
-    }
-    if (onProgress) {
-      onProgress(i + 1, authorsWithImages.length);
+      imageMap.set(id, base64);
     }
   }
 

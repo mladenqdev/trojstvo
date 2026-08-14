@@ -120,33 +120,30 @@ export default function AuthorCard({
 
       {isOpen && (
         <div className="border-t border-dark-border bg-dark-bg/50 p-4">
-          {/* Mobile: text wraps around image using float */}
-          {/* Desktop: image + bio side by side, songs below full width */}
-
-          {/* Mobile layout with float */}
-          <div className="sm:hidden">
+          {/* Image + bio wrap using float; songs below full width */}
+          <div>
             {author.image_url ? (
-              <div className="relative w-28 h-28 float-left mr-3 mb-2">
+              <div className="relative w-28 h-28 sm:w-32 sm:h-32 sm:flex-shrink-0 float-left mr-3 sm:mr-4 mb-2">
                 {imageLoading && (
                   <div className="absolute inset-0 bg-dark-bg rounded-lg flex items-center justify-center z-10">
-                    <div className="w-10 h-10 border-4 border-gray-700 border-t-white rounded-full animate-spin" />
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-gray-700 border-t-white rounded-full animate-spin" />
                   </div>
                 )}
                 <img
                   src={author.image_url}
                   alt={author.name}
-                  className="w-28 h-28 object-cover rounded-lg"
+                  className="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded-lg"
                   onLoad={() => setImageLoading(false)}
                   onError={() => setImageLoading(false)}
                 />
               </div>
             ) : (
               <div
-                className="w-28 h-28 bg-dark-border rounded-lg float-left mr-3 mb-2
+                className="w-28 h-28 sm:w-32 sm:h-32 bg-dark-border rounded-lg sm:flex-shrink-0 float-left mr-3 sm:mr-4 mb-2
                             flex items-center justify-center"
               >
                 <svg
-                  className="w-10 h-10 text-gray-600"
+                  className="w-10 h-10 sm:w-12 sm:h-12 text-gray-600"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -165,92 +162,13 @@ export default function AuthorCard({
                 {author.bio}
               </p>
             ) : (
-              <p className="text-gray-500 text-sm italic">Nema biografije.</p>
+              <p className="text-gray-500 text-sm italic">Нема биографије.</p>
             )}
             <div className="clear-both" />
             {songs.length > 0 && (
               <div className="mt-4">
                 <h4 className="text-sm font-medium text-gray-400 mb-2">
-                  Obavezna lektira:
-                </h4>
-                <ul className="space-y-1">
-                  {songs.map((song, index) => (
-                    <li key={index} className="flex items-center gap-2 text-sm">
-                      <span className="text-gray-500">-</span>
-                      {song.url ? (
-                        <a
-                          href={song.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-white hover:text-gray-300 hover:underline"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            trackEvent('song_click', { author_name: author.name, song_name: song.name, song_url: song.url })
-                          }}
-                        >
-                          {song.name}
-                        </a>
-                      ) : (
-                        <span className="text-gray-300">{song.name}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          {/* Desktop layout */}
-          <div className="hidden sm:block">
-            {author.image_url ? (
-              <div className="relative w-32 h-32 flex-shrink-0 float-left mr-4 mb-2">
-                {imageLoading && (
-                  <div className="absolute inset-0 bg-dark-bg rounded-lg flex items-center justify-center z-10">
-                    <div className="w-12 h-12 border-4 border-gray-700 border-t-white rounded-full animate-spin" />
-                  </div>
-                )}
-                <img
-                  src={author.image_url}
-                  alt={author.name}
-                  className="w-32 h-32 object-cover rounded-lg"
-                  onLoad={() => setImageLoading(false)}
-                  onError={() => setImageLoading(false)}
-                />
-              </div>
-            ) : (
-              <div
-                className="w-32 h-32 bg-dark-border rounded-lg flex-shrink-0 float-left mr-4 mb-2
-                            flex items-center justify-center"
-              >
-                <svg
-                  className="w-12 h-12 text-gray-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
-              </div>
-            )}
-            {author.bio ? (
-              <p className="text-gray-300 text-sm whitespace-pre-wrap">
-                {author.bio}
-              </p>
-            ) : (
-              <p className="text-gray-500 text-sm italic">
-                Nema biografije.
-              </p>
-            )}
-            <div className="clear-both" />
-            {songs.length > 0 && (
-              <div className="mt-4">
-                <h4 className="text-sm font-medium text-gray-400 mb-2">
-                  Obavezna lektira:
+                  Обавезна лектира:
                 </h4>
                 <ul className="space-y-1">
                   {songs.map((song, index) => (

@@ -18,14 +18,14 @@ export default function YouTubePreview({ url, title }) {
       return (
         <div className="relative w-full aspect-video bg-dark-card flex items-center justify-center">
           <div className="text-center p-4">
-            <p className="text-gray-400 mb-2">Ovaj video ne može biti linkovan</p>
+            <p className="text-gray-400 mb-2">Овај видео не може бити линкован</p>
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
               className="text-white underline hover:text-gray-300"
             >
-              Otvori na YouTube
+              Отвори на YouTube
             </a>
           </div>
         </div>
@@ -55,7 +55,7 @@ export default function YouTubePreview({ url, title }) {
     >
       <img
         src={thumbnailUrl}
-        alt="Video thumbnail"
+        alt="Насловна слика видеа"
         className="absolute inset-0 w-full h-full object-cover"
       />
       <div className="absolute inset-0 bg-black/30 flex items-center justify-center

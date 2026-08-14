@@ -1,9 +1,16 @@
 import { useState, useEffect, useRef } from 'react'
-import { formatDistanceToNow } from 'date-fns'
-import { sr } from 'date-fns/locale'
 import { supabase } from '../../lib/supabase'
+import { formatRelativeTime } from '../../lib/format'
+import { displayName } from '../../lib/users'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
+import Avatar from '../ui/Avatar'
+
+const AUTHOR_COMMENT_SELECT = `
+  *,
+  user:users(name, avatar_url)
+`
 
 export default function DiscussionThread() {
   const { user, isAdmin } = useAuth()
@@ -20,10 +27,7 @@ export default function DiscussionThread() {
     const fetchComments = async () => {
       const { data, error } = await supabase
         .from('author_comments')
-        .select(`
-          *,
-          user:users(name, avatar_url)
-        `)
+        .select(AUTHOR_COMMENT_SELECT)
         .order('created_at', { ascending: true })
 
       if (!error) {
@@ -33,48 +37,36 @@ export default function DiscussionThread() {
     }
 
     fetchComments()
+  }, [])
 
-    // Subscribe to changes
-    const channel = supabase
-      .channel('author_comments')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'author_comments',
-        },
-        async (payload) => {
-          if (payload.eventType === 'DELETE') {
-            setComments(prev => prev.filter(c => c.id !== payload.old.id))
-            return
-          }
+  // Subscribe to changes
+  useSupabaseSubscription('author_comments', {
+    table: 'author_comments',
+    onChange: async (payload) => {
+      if (payload.eventType === 'DELETE') {
+        setComments(prev => prev.filter(c => c.id !== payload.old.id))
+        return
+      }
 
-          if (payload.eventType === 'INSERT') {
-            const { data } = await supabase
-              .from('author_comments')
-              .select(`
-                *,
-                user:users(name, avatar_url)
-              `)
-              .eq('id', payload.new.id)
-              .single()
+      if (payload.eventType === 'INSERT') {
+        const { data } = await supabase
+          .from('author_comments')
+          .select(AUTHOR_COMMENT_SELECT)
+          .eq('id', payload.new.id)
+          .single()
 
-            if (data) {
-              setComments(prev => [...prev, data])
-            }
-          } else if (payload.eventType === 'UPDATE') {
-            setComments(prev =>
-              prev.map(c => c.id === payload.new.id ? { ...c, ...payload.new } : c)
-            )
-          }
+        if (data) {
+          setComments(prev => {
+            if (prev.some(c => c.id === data.id)) return prev
+            return [...prev, data]
+          })
         }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
+      } else if (payload.eventType === 'UPDATE') {
+        setComments(prev =>
+          prev.map(c => c.id === payload.new.id ? { ...c, ...payload.new } : c)
+        )
+      }
+    },
   }, [])
 
   const handleSubmit = async (e) => {
@@ -87,7 +79,7 @@ export default function DiscussionThread() {
     }).select().single()
 
     if (error) {
-      addToast('Greška pri slanju komentara', 'error')
+      addToast('Грешка при слању коментара', 'error')
     } else {
       setContent('')
 
@@ -125,7 +117,7 @@ export default function DiscussionThread() {
       .eq('id', editingId)
 
     if (error) {
-      addToast('Greška pri čuvanju', 'error')
+      addToast('Грешка при чувању', 'error')
     } else {
       setEditingId(null)
       setEditContent('')
@@ -133,10 +125,10 @@ export default function DiscussionThread() {
   }
 
   const handleDelete = async (commentId) => {
-    if (!confirm('Da li si siguran/na?')) return
+    if (!confirm('Да ли си сигуран/на?')) return
     const { error } = await supabase.from('author_comments').delete().eq('id', commentId)
     if (error) {
-      addToast('Greška pri brisanju', 'error')
+      addToast('Грешка при брисању', 'error')
     }
   }
 
@@ -148,7 +140,7 @@ export default function DiscussionThread() {
                  transition-colors text-left"
       >
         <span className="text-gray-300">
-          Predlozi i komentari ({comments.length})
+          Предлози и коментари ({comments.length})
         </span>
         <svg
           className={`w-5 h-5 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -164,9 +156,9 @@ export default function DiscussionThread() {
         <div className="border-t border-dark-border">
           <div className="max-h-64 overflow-y-auto p-4 space-y-3">
             {loading ? (
-              <div className="text-gray-400 text-sm">Učitavanje...</div>
+              <div className="text-gray-400 text-sm">Учитавање...</div>
             ) : comments.length === 0 ? (
-              <div className="text-gray-400 text-sm">Nema komentara. Budi prvi!</div>
+              <div className="text-gray-400 text-sm">Нема коментара. Буди први!</div>
             ) : (
               comments.map((comment) => {
                 const isOwner = user?.id === comment.user_id
@@ -174,22 +166,14 @@ export default function DiscussionThread() {
 
                 return (
                   <div key={comment.id} className="flex items-start gap-2 group">
-                    <div className="w-6 h-6 bg-dark-border rounded-full flex items-center justify-center
-                                  flex-shrink-0">
-                      <span className="text-xs text-gray-400 uppercase">
-                        {comment.user?.name?.[0]}
-                      </span>
-                    </div>
+                    <Avatar user={comment.user} size="sm" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-white capitalize">
-                          {comment.user?.name}
+                          {displayName(comment.user?.name)}
                         </span>
                         <span className="text-xs text-gray-500">
-                          {formatDistanceToNow(new Date(comment.created_at), {
-                            addSuffix: true,
-                            locale: sr,
-                          })}
+                          {formatRelativeTime(comment.created_at)}
                         </span>
                         {canModify && editingId !== comment.id && (
                           <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex gap-2">
@@ -197,13 +181,13 @@ export default function DiscussionThread() {
                               onClick={() => handleEdit(comment)}
                               className="text-xs text-gray-400 hover:text-white"
                             >
-                              Uredi
+                              Уреди
                             </button>
                             <button
                               onClick={() => handleDelete(comment.id)}
                               className="text-xs text-accent-danger hover:text-red-400"
                             >
-                              Obriši
+                              Обриши
                             </button>
                           </div>
                         )}
@@ -221,13 +205,13 @@ export default function DiscussionThread() {
                             onClick={handleSaveEdit}
                             className="px-2 py-1 bg-white text-black text-xs rounded"
                           >
-                            Sačuvaj
+                            Сачувај
                           </button>
                           <button
                             onClick={() => setEditingId(null)}
                             className="px-2 py-1 text-gray-400 text-xs"
                           >
-                            Otkaži
+                            Откажи
                           </button>
                         </div>
                       ) : (
@@ -249,7 +233,7 @@ export default function DiscussionThread() {
                 type="text"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Napiši predlog ili komentar..."
+                placeholder="Напиши предлог или коментар..."
                 className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
                          text-white text-base placeholder-gray-500 focus:border-gray-500
                          focus:outline-none"
@@ -261,7 +245,7 @@ export default function DiscussionThread() {
                          text-black text-sm rounded-lg transition-colors
                          disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Pošalji
+                Пошаљи
               </button>
             </form>
           </div>

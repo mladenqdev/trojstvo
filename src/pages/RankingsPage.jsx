@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useSearchParams } from "react-router-dom";
-import { supabase } from "../lib/supabase";
 import { useAnalytics } from "../hooks/useAnalytics";
 import { exportRankingsToHtml } from "../lib/exportRankings";
 import AuthorList from "../components/rankings/AuthorList";
@@ -49,19 +48,6 @@ export default function RankingsPage() {
     }
   }
 
-  // Fetch authors for playlist modal
-  useEffect(() => {
-    const fetchAuthors = async () => {
-      const { data } = await supabase
-        .from("authors")
-        .select("*")
-        .order("rank", { ascending: true })
-        .order("display_order", { ascending: true });
-      if (data) setAuthors(data);
-    };
-    fetchAuthors();
-  }, []);
-
   const handleEdit = (author) => {
     setEditingAuthor(author);
     setShowForm(true);
@@ -71,7 +57,7 @@ export default function RankingsPage() {
   useEffect(() => {
     if (showForm && formRef.current) {
       setTimeout(() => {
-        formRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+        formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 100);
     }
   }, [showForm]);
@@ -105,7 +91,7 @@ export default function RankingsPage() {
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
             <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
           </svg>
-          Kreiraj plejlistu
+          Креирај плејлисту
         </button>
         <button
           onClick={handleExport}
@@ -135,7 +121,7 @@ export default function RankingsPage() {
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                 />
               </svg>
-              Eksportujem...
+              Експортујем...
             </>
           ) : (
             <>
@@ -152,13 +138,18 @@ export default function RankingsPage() {
                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                 />
               </svg>
-              Eksportuj
+              Експортуј
             </>
           )}
         </button>
       </div>
 
-      <AuthorList onEdit={isAdmin ? handleEdit : undefined} isAdmin={isAdmin} onLoaded={handleAuthorsLoaded} />
+      <AuthorList
+        onEdit={isAdmin ? handleEdit : undefined}
+        isAdmin={isAdmin}
+        onLoaded={handleAuthorsLoaded}
+        onAuthorsChange={setAuthors}
+      />
 
       {isAdmin && (
         <>
@@ -167,7 +158,7 @@ export default function RankingsPage() {
             className="w-full px-4 py-2 bg-dark-card hover:bg-dark-hover border border-dark-border
                      text-white text-sm font-medium rounded-lg transition-colors"
           >
-            {showForm ? "Otkaži" : "+ Dodaj autora"}
+            {showForm ? "Откажи" : "+ Додај аутора"}
           </button>
           {showForm && (
             <div ref={formRef}>
@@ -178,7 +169,7 @@ export default function RankingsPage() {
       )}
 
       <div ref={discussionRef} className="pt-6 border-t border-dark-border">
-        <h2 className="text-xl font-semibold text-white mb-4">Diskusija</h2>
+        <h2 className="text-xl font-semibold text-white mb-4">Дискусија</h2>
         <DiscussionThread />
       </div>
 

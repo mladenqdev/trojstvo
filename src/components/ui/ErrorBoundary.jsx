@@ -25,15 +25,15 @@ export default class ErrorBoundary extends Component {
                   d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
-            <h2 className="text-xl font-semibold text-white mb-2">Ups! Nešto nije u redu</h2>
+            <h2 className="text-xl font-semibold text-white mb-2">Упс! Нешто није у реду</h2>
             <p className="text-gray-400 mb-6">
-              Došlo je do greške. Pokušaj da osveži stranicu.
+              Дошло је до грешке. Покушај да освежи страницу.
             </p>
             <button
               onClick={() => window.location.reload()}
               className="px-4 py-2 bg-white hover:bg-gray-200 text-black rounded-lg transition-colors"
             >
-              Osveži stranicu
+              Освежи страницу
             </button>
           </div>
         </div>

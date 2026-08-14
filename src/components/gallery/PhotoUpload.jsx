@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useAnalytics } from '../../hooks/useAnalytics'
-import { compressImage, createThumbnail, validateMedia, isVideoFile, createVideoThumbnail } from '../../lib/imageCompression'
+import { compressImage, createThumbnail, validateMedia, createVideoThumbnail } from '../../lib/imageCompression'
 
 export default function PhotoUpload({ onSuccess }) {
   const { user } = useAuth()
@@ -60,7 +60,7 @@ export default function PhotoUpload({ onSuccess }) {
 
       if (isVideo) {
         // Video: no compression, generate thumbnail from frame
-        setProgress('Kreiranje thumbnail-a...')
+        setProgress('Креирање умањене слике...')
         thumbnail = await createVideoThumbnail(file)
 
         const ext = file.name.split('.').pop()?.toLowerCase() || 'mp4'
@@ -68,10 +68,10 @@ export default function PhotoUpload({ onSuccess }) {
         thumbPath = `${user.id}/${timestamp}_thumb.jpg`
       } else {
         // Image: compress and create thumbnail
-        setProgress('Kompresovanje slike...')
+        setProgress('Компресовање слике...')
         mainFile = await compressImage(file)
 
-        setProgress('Kreiranje thumbnail-a...')
+        setProgress('Креирање умањене слике...')
         thumbnail = await createThumbnail(file)
 
         mainPath = `${user.id}/${timestamp}.jpg`
@@ -79,7 +79,7 @@ export default function PhotoUpload({ onSuccess }) {
       }
 
       // Upload main file
-      setProgress(isVideo ? 'Upload videa...' : 'Upload slike...')
+      setProgress(isVideo ? 'Аплоуд видеа...' : 'Аплоуд слике...')
       const { error: mainError } = await supabase.storage
         .from('photos')
         .upload(mainPath, mainFile, {
@@ -89,7 +89,7 @@ export default function PhotoUpload({ onSuccess }) {
       if (mainError) throw mainError
 
       // Upload thumbnail
-      setProgress('Upload thumbnail-a...')
+      setProgress('Аплоуд умањене слике...')
       const { error: thumbError } = await supabase.storage
         .from('photos')
         .upload(thumbPath, thumbnail, {
@@ -97,7 +97,7 @@ export default function PhotoUpload({ onSuccess }) {
         })
 
       // Create database record
-      setProgress('Čuvanje...')
+      setProgress('Чување...')
       const { error: dbError } = await supabase.from('photos').insert({
         user_id: user.id,
         storage_path: mainPath,
@@ -118,7 +118,7 @@ export default function PhotoUpload({ onSuccess }) {
       setProgress('')
       onSuccess?.()
     } catch {
-      setError('Greška pri uploadu. Pokušaj ponovo.')
+      setError('Грешка при аплоуду. Покушај поново.')
     } finally {
       setLoading(false)
       setProgress('')
@@ -170,8 +170,8 @@ export default function PhotoUpload({ onSuccess }) {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          <p className="text-gray-400 mb-1">Klikni ili prevuci fajl ovde</p>
-          <p className="text-gray-500 text-sm">Slike (max 10MB) ili video (max 25MB)</p>
+          <p className="text-gray-400 mb-1">Кликни или превуци фајл овде</p>
+          <p className="text-gray-500 text-sm">Слике (макс 10MB) или видео (макс 25MB)</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -208,7 +208,7 @@ export default function PhotoUpload({ onSuccess }) {
                        text-black font-medium rounded-lg transition-colors
                        disabled:opacity-50"
             >
-              {loading ? 'Upload...' : mediaType === 'video' ? 'Dodaj video' : 'Dodaj fotografiju'}
+              {loading ? 'Аплоуд...' : mediaType === 'video' ? 'Додај видео' : 'Додај фотографију'}
             </button>
 
             <button
@@ -222,7 +222,7 @@ export default function PhotoUpload({ onSuccess }) {
               disabled={loading}
               className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
             >
-              Otkaži
+              Откажи
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { formatDistanceToNow } from 'date-fns'
-import { sr } from 'date-fns/locale'
+import { formatRelativeTime } from '../../lib/format'
+import { displayName } from '../../lib/users'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
@@ -56,7 +56,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
       if (error) {
         setIsFavorite(true)
-        addToast('Greška pri uklanjanju iz omiljenih', 'error')
+        addToast('Грешка при уклањању из омиљених', 'error')
       } else {
         onUnfavorite?.(post.id)
       }
@@ -67,7 +67,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
 
       if (error) {
         setIsFavorite(false)
-        addToast('Greška pri dodavanju u omiljene', 'error')
+        addToast('Грешка при додавању у омиљене', 'error')
       }
     }
   }
@@ -85,19 +85,19 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
     if (!error) {
       setIsEditing(false)
       trackEvent('post_edit', { post_id: post.id })
-      addToast('Objava sačuvana', 'success')
+      addToast('Објава сачувана', 'success')
     } else {
-      addToast('Greška pri čuvanju', 'error')
+      addToast('Грешка при чувању', 'error')
     }
   }
 
   const handleDelete = async () => {
-    if (!confirm('Da li si siguran/na da želiš da obrišeš ovu objavu?')) return
+    if (!confirm('Да ли си сигуран/на да желиш да обришеш ову објаву?')) return
 
     const { error } = await supabase.from('posts').delete().eq('id', post.id)
     if (!error) {
       trackEvent('post_delete', { post_id: post.id })
-      addToast('Objava obrisana', 'success')
+      addToast('Објава обрисана', 'success')
     }
   }
 
@@ -119,7 +119,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
       {/* Header */}
       <div className="px-4 py-3 border-b border-dark-border flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-white capitalize">{post.user?.name}</span>
+          <span className="font-medium text-white capitalize">{displayName(post.user?.name)}</span>
           <span className="text-gray-500">·</span>
           {editingTimestamp && isAdmin ? (
             <div className="flex items-center gap-2">
@@ -130,10 +130,10 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
                 className="px-2 py-1 bg-dark-bg border border-dark-border rounded text-sm text-white"
               />
               <button onClick={handleTimestampSave} className="text-accent-success text-sm">
-                Sačuvaj
+                Сачувај
               </button>
               <button onClick={() => setEditingTimestamp(false)} className="text-gray-400 text-sm">
-                Otkaži
+                Откажи
               </button>
             </div>
           ) : (
@@ -141,10 +141,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
               className={`text-sm text-gray-500 ${isAdmin ? 'cursor-pointer hover:text-gray-300' : ''}`}
               onClick={() => isAdmin && setEditingTimestamp(true)}
             >
-              {formatDistanceToNow(new Date(post.created_at), {
-                addSuffix: true,
-                locale: sr,
-              })}
+              {formatRelativeTime(post.created_at)}
             </span>
           )}
         </div>
@@ -155,13 +152,13 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
               onClick={() => setIsEditing(!isEditing)}
               className="text-sm text-gray-400 hover:text-white"
             >
-              Uredi
+              Уреди
             </button>
             <button
               onClick={handleDelete}
               className="text-sm text-accent-danger hover:text-red-400"
             >
-              Obriši
+              Обриши
             </button>
           </div>
         )}
@@ -183,23 +180,23 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
           </div>
           {editYoutubeUrl && (
             <div>
-              <label className="text-xs text-gray-500 mb-1 block">Naslov</label>
+              <label className="text-xs text-gray-500 mb-1 block">Наслов</label>
               <input
                 type="text"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="Naslov videa..."
+                placeholder="Наслов видеа..."
                 className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
                          text-white text-base focus:border-gray-500 focus:outline-none"
               />
             </div>
           )}
           <div>
-            <label className="text-xs text-gray-500 mb-1 block">Tekst</label>
+            <label className="text-xs text-gray-500 mb-1 block">Текст</label>
             <textarea
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
-              placeholder="Tekst objave..."
+              placeholder="Текст објаве..."
               rows={3}
               className="w-full px-3 py-2 bg-dark-bg border border-dark-border rounded
                        text-white text-base focus:border-gray-500 focus:outline-none resize-none"
@@ -210,7 +207,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
               onClick={handleSave}
               className="px-3 py-2 bg-white text-black rounded hover:bg-gray-200"
             >
-              Sačuvaj
+              Сачувај
             </button>
             <button
               onClick={() => {
@@ -221,7 +218,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
               }}
               className="px-3 py-2 text-gray-400 hover:text-white"
             >
-              Otkaži
+              Откажи
             </button>
           </div>
         </div>
@@ -261,7 +258,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
           </svg>
-          {commentCount} {commentCount === 1 ? 'komentar' : 'komentara'}
+          {commentCount} {commentCount === 1 ? 'коментар' : 'коментара'}
         </button>
 
         <button
@@ -271,7 +268,7 @@ export default function PostCard({ post, initialFavorite = null, onUnfavorite = 
               ? 'text-red-500 hover:text-red-400'
               : 'text-gray-400 hover:text-white'
           }`}
-          title={isFavorite ? 'Ukloni iz omiljenih' : 'Dodaj u omiljene'}
+          title={isFavorite ? 'Уклони из омиљених' : 'Додај у омиљене'}
         >
           <svg
             className="w-5 h-5"

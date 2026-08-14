@@ -64,7 +64,7 @@ export default function ChatInput({ onSend, onTypingStart, onTypingStop }) {
           value={content}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
-          placeholder="Napiši poruku..."
+          placeholder="Напиши поруку..."
           className="flex-1 px-3 py-2 bg-dark-bg border border-dark-border rounded-lg
                    text-white text-base placeholder-gray-500 focus:border-gray-500
                    focus:outline-none"

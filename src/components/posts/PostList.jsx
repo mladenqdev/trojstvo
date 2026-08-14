@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
+import { POST_SELECT, SEARCH_RESULTS_LIMIT, fetchPostById, postSearchOrFilter } from '../../lib/queries'
 import { useAuth } from '../../context/AuthContext'
+import { useSupabaseSubscription, useSupabaseMultiSubscription } from '../../hooks/useSupabaseSubscription'
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
+import { useInfiniteScrollRef } from '../../hooks/useInfiniteScrollRef'
+import { useCommentCountSync } from '../../hooks/useCommentCountSync'
 import PostCard from './PostCard'
 
 const POSTS_PER_PAGE = 10
@@ -14,8 +19,6 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
   const [hasMore, setHasMore] = useState(true)
   const [isSearching, setIsSearching] = useState(false)
   const [highlightedPostId, setHighlightedPostId] = useState(null)
-  const observerRef = useRef(null)
-  const searchTimeoutRef = useRef(null)
   const postRefs = useRef({})
 
   const fetchPosts = useCallback(async (offset = 0, append = false, search = '') => {
@@ -24,20 +27,15 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
 
     let query = supabase
       .from('posts')
-      .select(`
-        *,
-        user:users(name, avatar_url),
-        comments:comments(count)
-      `)
+      .select(POST_SELECT)
       .order('created_at', { ascending: sortOrder === 'oldest' })
 
-    // Add search filter if searching
     if (search.trim()) {
-      query = query.or(`youtube_title.ilike.%${search}%,content.ilike.%${search}%`)
-    }
-
-    // Only paginate when not searching
-    if (!search.trim()) {
+      // Search skips pagination but is capped as a safety net
+      query = query
+        .or(postSearchOrFilter(search))
+        .limit(SEARCH_RESULTS_LIMIT)
+    } else {
       query = query.range(offset, offset + POSTS_PER_PAGE - 1)
     }
 
@@ -72,37 +70,35 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
     }
 
     fetchFavorites()
-
-    // Subscribe to favorites changes
-    const channel = supabase
-      .channel('user-favorites')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'favorites',
-          filter: `user_id=eq.${user.id}`
-        },
-        async (payload) => {
-          if (payload.eventType === 'INSERT') {
-            setFavorites(prev => new Set([...prev, payload.new.post_id]))
-          } else if (payload.eventType === 'DELETE') {
-            // Supabase doesn't send post_id in DELETE payload, so refetch
-            const { data } = await supabase
-              .from('favorites')
-              .select('post_id')
-              .eq('user_id', user.id)
-            if (data) {
-              setFavorites(new Set(data.map(f => f.post_id)))
-            }
-          }
-        }
-      )
-      .subscribe()
-
-    return () => supabase.removeChannel(channel)
   }, [user])
+
+  // Keep favorites set in sync (DELETE payloads don't carry post_id, so refetch)
+  useSupabaseMultiSubscription('user-favorites', {
+    table: 'favorites',
+    enabled: !!user,
+    events: [
+      {
+        event: 'INSERT',
+        filter: `user_id=eq.${user?.id}`,
+        handler: (payload) => {
+          setFavorites(prev => new Set([...prev, payload.new.post_id]))
+        },
+      },
+      {
+        event: 'DELETE',
+        filter: `user_id=eq.${user?.id}`,
+        handler: async () => {
+          const { data } = await supabase
+            .from('favorites')
+            .select('post_id')
+            .eq('user_id', user.id)
+          if (data) {
+            setFavorites(new Set(data.map(f => f.post_id)))
+          }
+        },
+      },
+    ],
+  }, [user?.id])
 
   // Fetch on mount and when sort order changes (only when not searching)
   useEffect(() => {
@@ -117,43 +113,27 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
   useEffect(() => {
     if (!targetPostId || loading) return
 
+    const scrollToPost = (postId) => {
+      setTimeout(() => {
+        postRefs.current[postId]?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
+        })
+        setHighlightedPostId(postId)
+        setTimeout(() => setHighlightedPostId(null), 2000)
+      }, 100)
+    }
+
     const handleTargetPost = async () => {
-      // Check if post is already loaded
       const existingPost = posts.find(p => p.id === targetPostId)
 
       if (existingPost) {
-        // Scroll to it and highlight
-        setTimeout(() => {
-          postRefs.current[targetPostId]?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center'
-          })
-          setHighlightedPostId(targetPostId)
-          // Remove highlight after 2 seconds
-          setTimeout(() => setHighlightedPostId(null), 2000)
-        }, 100)
+        scrollToPost(targetPostId)
       } else {
-        // Fetch the specific post and add it at the top
-        const { data } = await supabase
-          .from('posts')
-          .select(`
-            *,
-            user:users(name, avatar_url),
-            comments:comments(count)
-          `)
-          .eq('id', targetPostId)
-          .single()
-
+        const data = await fetchPostById(targetPostId)
         if (data) {
           setPosts(prev => [data, ...prev.filter(p => p.id !== targetPostId)])
-          setTimeout(() => {
-            postRefs.current[targetPostId]?.scrollIntoView({
-              behavior: 'smooth',
-              block: 'center'
-            })
-            setHighlightedPostId(targetPostId)
-            setTimeout(() => setHighlightedPostId(null), 2000)
-          }, 100)
+          scrollToPost(targetPostId)
         }
       }
 
@@ -163,138 +143,50 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
     handleTargetPost()
   }, [targetPostId, loading, posts, onTargetPostHandled])
 
-  // Debounced search
-  const prevSearchRef = useRef(searchQuery)
-  useEffect(() => {
-    const prevSearch = prevSearchRef.current
-    prevSearchRef.current = searchQuery
-
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current)
-    }
-
-    if (searchQuery.trim()) {
-      // User is typing a search
-      setIsSearching(true)
-      searchTimeoutRef.current = setTimeout(() => {
-        fetchPosts(0, false, searchQuery)
-      }, 300)
-    } else if (prevSearch.trim()) {
-      // User cleared the search - refetch without search
+  // Debounced search (skeleton shows immediately, fetch fires after delay)
+  useDebouncedSearch(searchQuery, {
+    onTyping: () => setIsSearching(true),
+    onSearch: (q) => fetchPosts(0, false, q),
+    onClear: () => {
       setPosts([])
       setHasMore(true)
       fetchPosts(0, false, '')
-    }
-    // If both are empty, skip (initial fetch handled by sortOrder effect)
+    },
+  })
 
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current)
+  // Live post changes
+  const handlePostChange = useCallback(async (payload) => {
+    if (payload.eventType === 'INSERT') {
+      const data = await fetchPostById(payload.new.id)
+      if (data) {
+        // Add to beginning for newest, end for oldest
+        setPosts(prev => sortOrder === 'newest' ? [data, ...prev] : [...prev, data])
       }
-    }
-  }, [searchQuery, fetchPosts])
-
-  // Subscribe to posts and comments changes (consolidated to reduce subscription overhead)
-  useEffect(() => {
-    const postsChannel = supabase
-      .channel('posts')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'posts',
-        },
-        async (payload) => {
-          if (payload.eventType === 'INSERT') {
-            const { data } = await supabase
-              .from('posts')
-              .select(`
-                *,
-                user:users(name, avatar_url),
-                comments:comments(count)
-              `)
-              .eq('id', payload.new.id)
-              .single()
-
-            if (data) {
-              // Add to beginning for newest, end for oldest
-              setPosts(prev => sortOrder === 'newest' ? [data, ...prev] : [...prev, data])
-            }
-          } else if (payload.eventType === 'UPDATE') {
-            setPosts(prev =>
-              prev.map(post =>
-                post.id === payload.new.id ? { ...post, ...payload.new } : post
-              )
-            )
-          } else if (payload.eventType === 'DELETE') {
-            setPosts(prev => prev.filter(post => post.id !== payload.old.id))
-          }
-        }
+    } else if (payload.eventType === 'UPDATE') {
+      setPosts(prev =>
+        prev.map(post =>
+          post.id === payload.new.id ? { ...post, ...payload.new } : post
+        )
       )
-      .subscribe()
-
-    // Single subscription for all comment count updates (instead of per-PostCard)
-    const commentsChannel = supabase
-      .channel('all-comments')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'comments',
-        },
-        (payload) => {
-          const postId = payload.new.post_id
-          setPosts(prev =>
-            prev.map(post =>
-              post.id === postId
-                ? { ...post, comments: [{ count: (post.comments?.[0]?.count || 0) + 1 }] }
-                : post
-            )
-          )
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'DELETE',
-          schema: 'public',
-          table: 'comments',
-        },
-        (payload) => {
-          const postId = payload.old.post_id
-          setPosts(prev =>
-            prev.map(post =>
-              post.id === postId
-                ? { ...post, comments: [{ count: Math.max(0, (post.comments?.[0]?.count || 0) - 1) }] }
-                : post
-            )
-          )
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(postsChannel)
-      supabase.removeChannel(commentsChannel)
+    } else if (payload.eventType === 'DELETE') {
+      setPosts(prev => prev.filter(post => post.id !== payload.old.id))
     }
   }, [sortOrder])
 
-  // Infinite scroll observer (disabled during search)
-  const lastPostRef = useCallback((node) => {
-    if (loading || loadingMore || searchQuery.trim()) return
+  useSupabaseSubscription('posts', {
+    table: 'posts',
+    onChange: handlePostChange,
+  }, [handlePostChange])
 
-    if (observerRef.current) observerRef.current.disconnect()
+  // Single subscription for all comment count updates (instead of per-PostCard)
+  useCommentCountSync('all-comments', setPosts)
 
-    observerRef.current = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasMore) {
-        fetchPosts(posts.length, true, '')
-      }
-    })
-
-    if (node) observerRef.current.observe(node)
-  }, [loading, loadingMore, hasMore, posts.length, fetchPosts, searchQuery])
+  // Infinite scroll (disabled during search)
+  const lastPostRef = useInfiniteScrollRef({
+    disabled: loading || loadingMore || !!searchQuery.trim(),
+    hasMore,
+    onLoadMore: () => fetchPosts(posts.length, true, ''),
+  })
 
   if (loading || isSearching) {
     return (
@@ -313,7 +205,7 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
   if (posts.length === 0 && searchQuery.trim()) {
     return (
       <div className="bg-dark-card rounded-lg p-8 text-center">
-        <p className="text-gray-400">Nema rezultata za "{searchQuery}"</p>
+        <p className="text-gray-400">Нема резултата за "{searchQuery}"</p>
       </div>
     )
   }
@@ -321,7 +213,7 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
   if (posts.length === 0) {
     return (
       <div className="bg-dark-card rounded-lg p-8 text-center">
-        <p className="text-gray-400">Nema objava. Budi prvi koji će nešto podeliti!</p>
+        <p className="text-gray-400">Нема објава. Буди први који ће нешто поделити!</p>
       </div>
     )
   }
@@ -346,7 +238,7 @@ export default function PostList({ searchQuery = '', sortOrder = 'newest', targe
       ))}
       {loadingMore && (
         <div className="flex justify-center py-4">
-          <div className="animate-pulse text-gray-400">Učitavanje...</div>
+          <div className="animate-pulse text-gray-400">Учитавање...</div>
         </div>
       )}
     </div>

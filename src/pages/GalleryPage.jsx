@@ -21,8 +21,8 @@ export default function GalleryPage() {
             className="appearance-none pl-3 pr-8 py-2 bg-dark-card border border-dark-border rounded-lg
                      text-white text-base sm:text-sm focus:border-gray-500 focus:outline-none cursor-pointer"
           >
-            <option value="newest">Najnovije</option>
-            <option value="oldest">Najstarije</option>
+            <option value="newest">Најновије</option>
+            <option value="oldest">Најстарије</option>
           </select>
           <svg
             className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
@@ -38,7 +38,7 @@ export default function GalleryPage() {
           className="ml-auto px-4 py-2 bg-white hover:bg-gray-200
                    text-black text-base sm:text-sm font-medium rounded-lg transition-colors"
         >
-          {showUpload ? 'Otkaži' : '+ Dodaj'}
+          {showUpload ? 'Откажи' : '+ Додај'}
         </button>
       </div>
 

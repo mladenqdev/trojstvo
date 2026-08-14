@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
+import { COMMENT_SELECT } from '../../lib/queries'
+import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
 import Comment from '../comments/Comment'
 import CommentForm from '../comments/CommentForm'
 
@@ -12,11 +14,7 @@ export default function CommentSection({ postId, postUserId, onCommentDeleted, o
     const fetchComments = async () => {
       const { data, error } = await supabase
         .from('comments')
-        .select(`
-          *,
-          user:users(id, name, avatar_url),
-          reactions:reactions(id, emoji, user_id)
-        `)
+        .select(COMMENT_SELECT)
         .eq('post_id', postId)
         .order('created_at', { ascending: true })
 
@@ -31,68 +29,52 @@ export default function CommentSection({ postId, postUserId, onCommentDeleted, o
     }
 
     fetchComments()
+  }, [postId])
 
-    // Subscribe to changes - using global channel with local filtering for reliability
-    const channel = supabase
-      .channel(`comments-${postId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'comments',
-        },
-        async (payload) => {
-          // For DELETE, Supabase only sends the id - so we just try to remove it
-          // For INSERT/UPDATE, we filter by post_id
-          if (payload.eventType === 'DELETE') {
-            const deletedId = payload.old.id
-            // Check existence using ref (outside setState to avoid StrictMode double-trigger)
-            const existed = commentsRef.current.some(c => c.id === deletedId)
-            if (existed) {
-              commentsRef.current = commentsRef.current.filter(c => c.id !== deletedId)
-              onCommentDeleted?.()
-            }
-            setComments(prev => prev.filter(c => c.id !== deletedId))
-            return
-          }
-
-          // Filter for this post's comments
-          if (payload.new?.post_id !== postId) return
-
-          if (payload.eventType === 'INSERT') {
-            const { data } = await supabase
-              .from('comments')
-              .select(`
-                *,
-                user:users(id, name, avatar_url),
-                reactions:reactions(id, emoji, user_id)
-              `)
-              .eq('id', payload.new.id)
-              .single()
-
-            if (data) {
-              // Avoid duplicates
-              if (!commentsRef.current.some(c => c.id === data.id)) {
-                commentsRef.current = [...commentsRef.current, data]
-              }
-              setComments(prev => {
-                if (prev.some(c => c.id === data.id)) return prev
-                return [...prev, data]
-              })
-            }
-          } else if (payload.eventType === 'UPDATE') {
-            setComments(prev =>
-              prev.map(c => c.id === payload.new.id ? { ...c, ...payload.new } : c)
-            )
-          }
+  // Subscribe to changes - global channel with local filtering for reliability
+  useSupabaseSubscription(`comments-${postId}`, {
+    table: 'comments',
+    onChange: async (payload) => {
+      // For DELETE, Supabase only sends the id - so we just try to remove it
+      // For INSERT/UPDATE, we filter by post_id
+      if (payload.eventType === 'DELETE') {
+        const deletedId = payload.old.id
+        // Check existence using ref (outside setState to avoid StrictMode double-trigger)
+        const existed = commentsRef.current.some(c => c.id === deletedId)
+        if (existed) {
+          commentsRef.current = commentsRef.current.filter(c => c.id !== deletedId)
+          onCommentDeleted?.()
         }
-      )
-      .subscribe()
+        setComments(prev => prev.filter(c => c.id !== deletedId))
+        return
+      }
 
-    return () => {
-      supabase.removeChannel(channel)
-    }
+      // Filter for this post's comments
+      if (payload.new?.post_id !== postId) return
+
+      if (payload.eventType === 'INSERT') {
+        const { data } = await supabase
+          .from('comments')
+          .select(COMMENT_SELECT)
+          .eq('id', payload.new.id)
+          .single()
+
+        if (data) {
+          // Avoid duplicates
+          if (!commentsRef.current.some(c => c.id === data.id)) {
+            commentsRef.current = [...commentsRef.current, data]
+          }
+          setComments(prev => {
+            if (prev.some(c => c.id === data.id)) return prev
+            return [...prev, data]
+          })
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        setComments(prev =>
+          prev.map(c => c.id === payload.new.id ? { ...c, ...payload.new } : c)
+        )
+      }
+    },
   }, [postId])
 
   if (loading) {

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext'
 import {
@@ -8,9 +8,7 @@ import {
   trackEvent,
   flushEvents,
   cleanup,
-} from '../lib/analytics'
-
-const AnalyticsContext = createContext({})
+} from '../lib/tracking'
 
 export function AnalyticsProvider({ children }) {
   const { user } = useAuth()
@@ -73,13 +71,5 @@ export function AnalyticsProvider({ children }) {
     }
   }, [location.pathname, user])
 
-  return (
-    <AnalyticsContext.Provider value={{ trackEvent }}>
-      {children}
-    </AnalyticsContext.Provider>
-  )
-}
-
-export function useAnalyticsContext() {
-  return useContext(AnalyticsContext)
+  return children
 }

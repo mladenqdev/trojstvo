@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { formatDistanceToNow } from 'date-fns'
-import { sr } from 'date-fns/locale'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
+import { formatRelativeTime } from '../../lib/format'
+import { displayName } from '../../lib/users'
+import { splitOnMentions } from '../../lib/mentions'
 import { useAnalytics } from '../../hooks/useAnalytics'
+import Avatar from '../ui/Avatar'
 import ReactionBar from './ReactionBar'
 
 export default function Comment({ comment, postId }) {
@@ -23,7 +25,7 @@ export default function Comment({ comment, postId }) {
       .eq('id', comment.id)
 
     if (error) {
-      addToast('Greška pri čuvanju komentara', 'error')
+      addToast('Грешка при чувању коментара', 'error')
     } else {
       trackEvent('comment_edit', { comment_id: comment.id })
       setIsEditing(false)
@@ -31,19 +33,19 @@ export default function Comment({ comment, postId }) {
   }
 
   const handleDelete = async () => {
-    if (!confirm('Da li si siguran/na?')) return
+    if (!confirm('Да ли си сигуран/на?')) return
     const { error } = await supabase.from('comments').delete().eq('id', comment.id)
     if (!error) {
       trackEvent('comment_delete', { comment_id: comment.id })
     }
     if (error) {
-      addToast('Greška pri brisanju komentara', 'error')
+      addToast('Грешка при брисању коментара', 'error')
     }
   }
 
   // Parse mentions in content
   const renderContent = (content) => {
-    const parts = content.split(/(@\w+)/g)
+    const parts = splitOnMentions(content)
     return parts.map((part, i) => {
       if (part.startsWith('@')) {
         return (
@@ -59,22 +61,15 @@ export default function Comment({ comment, postId }) {
   return (
     <div className="group">
       <div className="flex items-start gap-3">
-        <div className="w-8 h-8 bg-dark-border rounded-full flex items-center justify-center">
-          <span className="text-xs text-gray-400 uppercase">
-            {comment.user?.name?.[0]}
-          </span>
-        </div>
+        <Avatar user={comment.user} size="md" />
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="font-medium text-white text-sm capitalize">
-              {comment.user?.name}
+              {displayName(comment.user?.name)}
             </span>
             <span className="text-xs text-gray-500">
-              {formatDistanceToNow(new Date(comment.created_at), {
-                addSuffix: true,
-                locale: sr,
-              })}
+              {formatRelativeTime(comment.created_at)}
             </span>
             {(isOwner || isAdmin) && (
               <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex gap-2">
@@ -82,13 +77,13 @@ export default function Comment({ comment, postId }) {
                   onClick={() => setIsEditing(true)}
                   className="text-xs text-gray-400 hover:text-white"
                 >
-                  Uredi
+                  Уреди
                 </button>
                 <button
                   onClick={handleDelete}
                   className="text-xs text-accent-danger hover:text-red-400"
                 >
-                  Obriši
+                  Обриши
                 </button>
               </div>
             )}
@@ -107,13 +102,13 @@ export default function Comment({ comment, postId }) {
                 onClick={handleSave}
                 className="px-2 py-1 bg-white text-black text-xs rounded"
               >
-                Sačuvaj
+                Сачувај
               </button>
               <button
                 onClick={() => setIsEditing(false)}
                 className="px-2 py-1 text-gray-400 text-xs"
               >
-                Otkaži
+                Откажи
               </button>
             </div>
           ) : (

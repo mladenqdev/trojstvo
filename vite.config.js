@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icons/*.png'],
       manifest: {
-        name: 'Trojstvo',
-        short_name: 'Trojstvo',
-        description: 'Privatni forum za muziku i druženje',
+        name: 'Тројство',
+        short_name: 'Тројство',
+        description: 'Приватни форум за музику и дружење',
         theme_color: '#0a0a0a',
         background_color: '#0a0a0a',
         display: 'standalone',

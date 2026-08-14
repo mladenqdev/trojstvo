@@ -25,7 +25,7 @@ export default function PostForm({ onSuccess }) {
     if (title) {
       setYoutubeTitle(title)
     } else {
-      setError('Ovaj video ne može biti linkovan. Probaj neki drugi.')
+      setError('Овај видео не може бити линкован. Пробај неки други.')
       setYoutubeUrl('')
       setYoutubeTitle('')
     }
@@ -37,12 +37,12 @@ export default function PostForm({ onSuccess }) {
     setError('')
 
     if (!content.trim() && !youtubeUrl.trim()) {
-      setError('Unesi tekst ili YouTube link')
+      setError('Унеси текст или YouTube линк')
       return
     }
 
     if (youtubeUrl && !extractYouTubeId(youtubeUrl)) {
-      setError('Nevažeći YouTube link')
+      setError('Неважећи YouTube линк')
       return
     }
 
@@ -60,8 +60,8 @@ export default function PostForm({ onSuccess }) {
       .single()
 
     if (insertError) {
-      setError('Greška pri kreiranju objave')
-      addToast('Greška pri kreiranju objave', 'error')
+      setError('Грешка при креирању објаве')
+      addToast('Грешка при креирању објаве', 'error')
     } else {
       // Notify all other users about the new post
       const { data: otherUsers } = await supabase
@@ -84,7 +84,7 @@ export default function PostForm({ onSuccess }) {
       setContent('')
       setYoutubeUrl('')
       setYoutubeTitle('')
-      addToast('Objava kreirana', 'success')
+      addToast('Објава креирана', 'success')
       onSuccess?.()
     }
 
@@ -96,7 +96,7 @@ export default function PostForm({ onSuccess }) {
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            YouTube link (opciono)
+            YouTube линк (опционо)
           </label>
           <input
             type="text"
@@ -110,12 +110,12 @@ export default function PostForm({ onSuccess }) {
             disabled={loading}
           />
           {fetchingTitle && (
-            <p className="text-sm text-gray-400 mt-1">Učitavam naslov...</p>
+            <p className="text-sm text-gray-400 mt-1">Учитавам наслов...</p>
           )}
           {youtubeTitle && (
             <div className="mt-2">
               <label className="block text-sm font-medium text-gray-300 mb-1">
-                Naslov (možeš izmeniti)
+                Наслов (можеш изменити)
               </label>
               <input
                 type="text"
@@ -131,12 +131,12 @@ export default function PostForm({ onSuccess }) {
 
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            Tekst (opciono)
+            Текст (опционо)
           </label>
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Napiši nešto..."
+            placeholder="Напиши нешто..."
             rows={3}
             className="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg
                      text-white text-base placeholder-gray-500 focus:border-gray-500
@@ -156,7 +156,7 @@ export default function PostForm({ onSuccess }) {
                    text-black font-medium rounded-lg transition-colors
                    disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? 'Objavljujem...' : 'Objavi'}
+          {loading ? 'Објављујем...' : 'Објави'}
         </button>
       </div>
     </form>

@@ -241,14 +241,6 @@ export async function getValidVideoIdFromUrl(url) {
 }
 
 /**
- * Simple wrapper for backward compatibility
- */
-export async function getVideoIdFromUrl(url) {
-  const result = await getValidVideoIdFromUrl(url)
-  return result.videoId
-}
-
-/**
  * YouTube OAuth - Get access token using Google Identity Services
  */
 export function getYouTubeAccessToken() {
@@ -268,6 +260,15 @@ export function getYouTubeAccessToken() {
         } else {
           resolve(response.access_token)
         }
+      },
+      // Without this, closing the Google popup leaves the promise pending
+      // forever and the calling UI hangs
+      error_callback: (err) => {
+        reject(new Error(
+          err?.type === 'popup_closed'
+            ? 'Пријава на Google је отказана.'
+            : 'Google прозор није могао да се отвори.'
+        ))
       },
     })
 
@@ -291,7 +292,7 @@ export async function createYouTubePlaylist(accessToken, title, videoIds, onProg
       body: JSON.stringify({
         snippet: {
           title: title,
-          description: 'Kreirana sa Trojstvo aplikacijom',
+          description: 'Креирана са Тројство апликацијом',
         },
         status: {
           privacyStatus: 'unlisted', // Can be 'public', 'private', or 'unlisted'

@@ -1,10 +1,10 @@
 import { NavLink } from 'react-router-dom'
 
 const navItems = [
-  { to: '/', label: 'Početna' },
-  { to: '/favorites', label: 'Omiljene' },
-  { to: '/rankings', label: 'Večna Lista' },
-  { to: '/gallery', label: 'Galerija' },
+  { to: '/', label: 'Почетна' },
+  { to: '/favorites', label: 'Омиљене' },
+  { to: '/rankings', label: 'Вечна Листа' },
+  { to: '/gallery', label: 'Галерија' },
 ]
 
 export default function Navigation() {

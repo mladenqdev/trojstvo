@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { ALLOWED_USERS } from '../lib/users'
+import { cyrToLat } from '../lib/transliterate'
 
 const AuthContext = createContext(null)
 
@@ -23,10 +24,11 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = async (name) => {
-    const normalizedName = name.toLowerCase().trim()
+    // Names are stored in Latin script; accept Cyrillic input too
+    const normalizedName = cyrToLat(name).toLowerCase().trim()
 
     if (!ALLOWED_USERS.includes(normalizedName)) {
-      throw new Error('Nepoznato ime. Dozvoljeni korisnici: Mladen, Bogdan, Dragan')
+      throw new Error('Непознато име. Дозвољени корисници: Младен, Богдан, Драган')
     }
 
     // Fetch user from database
@@ -37,7 +39,7 @@ export function AuthProvider({ children }) {
       .single()
 
     if (error) {
-      throw new Error('Greška pri prijavi. Proveri da li je baza podataka podešena.')
+      throw new Error('Грешка при пријави. Провери да ли је база података подешена.')
     }
 
     const userData = {

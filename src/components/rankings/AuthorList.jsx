@@ -1,15 +1,21 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAnalytics } from '../../hooks/useAnalytics'
+import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
 import AuthorCard from './AuthorCard'
 
-export default function AuthorList({ onEdit, isAdmin, onLoaded }) {
+// Matches the order of the initial fetch (rank, display_order, name)
+const byRankAndOrder = (a, b) =>
+  a.rank - b.rank ||
+  a.display_order - b.display_order ||
+  (a.name || '').localeCompare(b.name || '')
+
+export default function AuthorList({ onEdit, isAdmin, onLoaded, onAuthorsChange }) {
   const { trackEvent } = useAnalytics()
   const [authors, setAuthors] = useState([])
   const [loading, setLoading] = useState(true)
   const [draggedAuthor, setDraggedAuthor] = useState(null)
   const [dragOverAuthor, setDragOverAuthor] = useState(null)
-  const fetchTimeoutRef = useRef(null)
 
   useEffect(() => {
     const fetchAuthors = async () => {
@@ -27,39 +33,38 @@ export default function AuthorList({ onEdit, isAdmin, onLoaded }) {
       onLoaded?.()
     }
 
-    // Debounced fetch to avoid multiple rapid refetches
-    const debouncedFetch = () => {
-      if (fetchTimeoutRef.current) {
-        clearTimeout(fetchTimeoutRef.current)
-      }
-      fetchTimeoutRef.current = setTimeout(fetchAuthors, 500)
-    }
-
     fetchAuthors()
+  }, [])
 
-    // Subscribe to changes
-    const channel = supabase
-      .channel('authors')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'authors',
-        },
-        () => {
-          debouncedFetch()
-        }
+  // Share authors with the parent (e.g. for the playlist modal)
+  useEffect(() => {
+    onAuthorsChange?.(authors)
+  }, [authors, onAuthorsChange])
+
+  // Patch state incrementally instead of refetching the whole table.
+  // During drag-and-drop this merges the same values the optimistic update
+  // already applied, so the list doesn't jump.
+  const handleAuthorChange = useCallback((payload) => {
+    if (payload.eventType === 'INSERT') {
+      setAuthors(prev => {
+        if (prev.some(a => a.id === payload.new.id)) return prev
+        return [...prev, payload.new].sort(byRankAndOrder)
+      })
+    } else if (payload.eventType === 'UPDATE') {
+      setAuthors(prev =>
+        prev
+          .map(a => (a.id === payload.new.id ? { ...a, ...payload.new } : a))
+          .sort(byRankAndOrder)
       )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-      if (fetchTimeoutRef.current) {
-        clearTimeout(fetchTimeoutRef.current)
-      }
+    } else if (payload.eventType === 'DELETE') {
+      setAuthors(prev => prev.filter(a => a.id !== payload.old.id))
     }
   }, [])
+
+  useSupabaseSubscription('authors', {
+    table: 'authors',
+    onChange: handleAuthorChange,
+  }, [handleAuthorChange])
 
   const handleDragStart = (e, author) => {
     setDraggedAuthor(author)
@@ -161,7 +166,7 @@ export default function AuthorList({ onEdit, isAdmin, onLoaded }) {
   if (authors.length === 0) {
     return (
       <div className="bg-dark-card rounded-lg p-8 text-center">
-        <p className="text-gray-400">Nema autora na listi.</p>
+        <p className="text-gray-400">Нема аутора на листи.</p>
       </div>
     )
   }

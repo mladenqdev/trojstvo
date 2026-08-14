@@ -3,8 +3,8 @@ import { useNotifications } from '../../context/NotificationContext'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { formatDistanceToNow } from 'date-fns'
-import { sr } from 'date-fns/locale'
+import { formatRelativeTime } from '../../lib/format'
+import { displayName } from '../../lib/users'
 
 export default function NotificationBell() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications()
@@ -63,23 +63,23 @@ export default function NotificationBell() {
   }
 
   const getNotificationText = (notification) => {
-    const name = notification.from_user?.name || 'Neko'
+    const name = displayName(notification.from_user?.name) || 'Неко'
 
     switch (notification.type) {
       case 'new_post':
-        return `${name} je objavio/la novu objavu`
+        return `${name} је објавио/ла нову објаву`
       case 'comment':
         return notification.reference_type === 'post'
-          ? `${name} je komentarisao tvoju objavu`
-          : `${name} je ostavio komentar na večnoj listi`
+          ? `${name} је коментарисао твоју објаву`
+          : `${name} је оставио коментар на вечној листи`
       case 'reaction':
-        return `${name} je reagovao na tvoj komentar`
+        return `${name} је реаговао на твој коментар`
       case 'mention':
-        return `${name} te je pomenuo/la`
+        return `${name} те је поменуо/ла`
       case 'chat_mention':
-        return `${name} te je pomenuo/la u chatu`
+        return `${name} те је поменуо/ла у чету`
       default:
-        return 'Nova notifikacija'
+        return 'Нова нотификација'
     }
   }
 
@@ -105,7 +105,7 @@ export default function NotificationBell() {
         <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 sm:w-80
                       bg-dark-card border border-dark-border rounded-lg shadow-xl overflow-hidden z-50">
           <div className="flex items-center justify-between px-4 py-3 border-b border-dark-border">
-            <span className="font-semibold text-white">Notifikacije</span>
+            <span className="font-semibold text-white">Нотификације</span>
             {unreadCount > 0 && (
               <button
                 onClick={() => {
@@ -114,7 +114,7 @@ export default function NotificationBell() {
                 }}
                 className="text-xs text-gray-400 hover:text-white"
               >
-                Označi sve kao pročitano
+                Означи све као прочитано
               </button>
             )}
           </div>
@@ -122,7 +122,7 @@ export default function NotificationBell() {
           <div className="max-h-96 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="px-4 py-8 text-center text-gray-400">
-                Nema notifikacija
+                Нема нотификација
               </div>
             ) : (
               notifications.map((notification) => (
@@ -137,10 +137,7 @@ export default function NotificationBell() {
                     {getNotificationText(notification)}
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    {formatDistanceToNow(new Date(notification.created_at), {
-                      addSuffix: true,
-                      locale: sr,
-                    })}
+                    {formatRelativeTime(notification.created_at)}
                   </p>
                 </button>
               ))

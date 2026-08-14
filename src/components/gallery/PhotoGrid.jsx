@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import { useSupabaseSubscription } from '../../hooks/useSupabaseSubscription'
+import { useInfiniteScrollRef } from '../../hooks/useInfiniteScrollRef'
 import PhotoModal from './PhotoModal'
 
 const PHOTOS_PER_PAGE = 18
@@ -13,7 +14,6 @@ export default function PhotoGrid({ sortOrder = 'oldest' }) {
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
   const [selectedPhoto, setSelectedPhoto] = useState(null)
-  const observerRef = useRef(null)
 
   const fetchPhotos = useCallback(async (offset = 0, append = false) => {
     if (offset === 0) setLoading(true)
@@ -76,19 +76,11 @@ export default function PhotoGrid({ sortOrder = 'oldest' }) {
   }, [fetchPhotos])
 
   // Infinite scroll observer
-  const lastPhotoRef = useCallback((node) => {
-    if (loading || loadingMore) return
-
-    if (observerRef.current) observerRef.current.disconnect()
-
-    observerRef.current = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasMore) {
-        fetchPhotos(photos.length, true)
-      }
-    })
-
-    if (node) observerRef.current.observe(node)
-  }, [loading, loadingMore, hasMore, photos.length, fetchPhotos])
+  const lastPhotoRef = useInfiniteScrollRef({
+    disabled: loading || loadingMore,
+    hasMore,
+    onLoadMore: () => fetchPhotos(photos.length, true),
+  })
 
   const getPhotoUrl = (path) => {
     const { data } = supabase.storage.from('photos').getPublicUrl(path)
@@ -108,7 +100,7 @@ export default function PhotoGrid({ sortOrder = 'oldest' }) {
   if (photos.length === 0) {
     return (
       <div className="bg-dark-card rounded-lg p-8 text-center">
-        <p className="text-gray-400">Galerija je prazna. Dodaj prvi fajl!</p>
+        <p className="text-gray-400">Галерија је празна. Додај први фајл!</p>
       </div>
     )
   }

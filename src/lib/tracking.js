@@ -177,16 +177,6 @@ export async function flushEvents() {
   }
 }
 
-// --- Getters ---
-
-export function getSessionId() {
-  return currentSessionId
-}
-
-export function isSessionActive() {
-  return !!currentSessionId
-}
-
 // --- Cleanup (called on app unmount) ---
 
 export function cleanup() {
