@@ -1,11 +1,16 @@
 // Sopstveni service worker: precache + kes strategije (kao ranije kroz
 // generateSW) plus web push. Menja se kroz vite-plugin-pwa injectManifest.
-import { precacheAndRoute } from 'workbox-precaching'
-import { registerRoute } from 'workbox-routing'
+import { precacheAndRoute, createHandlerBoundToURL } from 'workbox-precaching'
+import { registerRoute, NavigationRoute } from 'workbox-routing'
 import { NetworkFirst } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 
 precacheAndRoute(self.__WB_MANIFEST)
+
+// SPA navigation fallback: serve index.html for client-side routes
+// (/analytics, /favorites, ...) so direct hits and refreshes work.
+// generateSW used to do this automatically; injectManifest needs it explicit.
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
 
 registerRoute(
   /^https:\/\/.*\.supabase\.co\/.*/i,
